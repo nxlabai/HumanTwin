@@ -83,10 +83,10 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 <div><svg id="clu" height="470"></svg><p class="tip" id="st">색과 모양은 실제 유전자형, 점선은 판정 경계입니다.</p></div></div></section>
 <section class="band"><h2>FLG 유전자에서 변이 5종의 위치</h2><p class="sub">변이를 누르면 아래 서열과 시뮬레이션 표적이 함께 바뀝니다. 5'→3' 방향으로 그렸습니다.</p>
 <svg id="gene" height="330"></svg><p class="sub" style="margin-top:12px">세로 막대는 UniProt P20930의 필라그린 반복 모티프 23개입니다. 약 324개 아미노산마다 비슷한 서열이 되풀이되어 프라이머가 엉뚱한 단위에 붙기 쉽습니다.</p></section>
-<section class="band"><h2>정상과 변이 서열 비교</h2><div class="row" id="vb" style="margin:0 0 16px"></div><p id="vt"></p>
+<section class="band"><h2>정상과 변이 서열 비교</h2><div class="row" id="vb" style="margin-block:0 16px"></div><p id="vt"></p>
 <div class="cods" id="cods"></div>
 <div class="two" style="margin-top:40px"><div><h3>만들어지는 단백질 길이</h3><table id="mix"><thead><tr><th>남는 길이</th><th>변이</th><th>빈도</th></tr></thead><tbody id="mb"></tbody></table><div id="plen" style="margin-top:20px"></div></div><div><canvas id="prot" role="img" aria-label="정상과 변이 단백질의 길이와 히스티딘 분포"></canvas><p class="tip" id="pt" style="margin-top:8px">레인은 합성이 멈추는 곳에서 끝납니다. 밴드가 진할수록 히스티딘이 많습니다.</p></div></div><p style="font-size:14px;margin-top:12px">유전암호로 계산한 이론상 길이입니다. 잘린 비율이 작아도 기능 영향이 작다는 뜻은 아닙니다. 서열은 유전자 방향으로 적어, 게놈 + 가닥 표기와는 상보적인 염기입니다.</p></section>
-<section class="band"><h2>다른 반복 단위와 얼마나 비슷할까</h2><p class="sub" id="rh"></p><canvas id="sim" role="img" aria-label="표적별 유사 반복 단위와 프라이머 불일치"></canvas><p class="tip" id="mt" style="margin:8px 0 24px">초록: 표적의 증폭 구간과 비슷한 단위, 진할수록 많이 같음. 분홍: 프라이머가 붙을 수 있는 단위, 진할수록 불일치가 적음. 흰 심은 표적입니다.</p><div class="row" id="rb" style="margin:0 0 16px"></div>
+<section class="band"><h2>다른 반복 단위와 얼마나 비슷할까</h2><p class="sub" id="rh"></p><canvas id="sim" role="img" aria-label="표적별 유사 반복 단위와 프라이머 불일치"></canvas><p class="tip" id="mt" style="margin-block:8px 24px">초록: 표적의 증폭 구간과 비슷한 단위, 진할수록 많이 같음. 분홍: 프라이머가 붙을 수 있는 단위, 진할수록 불일치가 적음. 흰 심은 표적입니다.</p><div class="row" id="rb" style="margin-block:0 16px"></div>
 <div id="rep" role="table" aria-label="반복 단위별 서열 비교"></div><p id="rt" style="margin-top:16px"></p>
 <p class="sub" style="font-size:14px">서열은 프라이머와 프로브의 5'→3' 방향이며, 검은 칸이 표적과 다른 염기입니다. 프라이머는 맨 오른쪽 3' 끝이 달라야 다른 단위의 증폭이 억제됩니다. 위치는 단백질의 아미노산 번호입니다.</p></section>
 <section class="band"><h2>증폭 곡선</h2><p class="sub">FAM은 변이, HEX는 정상 대립유전자 신호입니다. 곡선은 유전자형별 웰 평균입니다.</p><div class="half"><div><h3>FAM (변이 신호)</h3><svg id="fam" height="230"></svg></div><div><h3>HEX (정상 신호)</h3><svg id="hex" height="230"></svg></div></div><p class="tip" id="ct" style="margin-top:12px">곡선 위에 포인터를 두면 값이 나옵니다.</p></section>
@@ -308,7 +308,7 @@ function map(){
   const t=cond().t,W=$('map').clientWidth||600,X=v=>W*v/t.len,B=(a,n,y,c)=>`<rect x="${X(a)}" y="${y}" width="${X(n)}" height="16" rx="3" fill="${c}"/>`;
   svg('map',`<line x1="0" x2="${W}" y1="80" y2="80" stroke="var(--ink)" stroke-width="3"/>`+B(0,t.fl,56,'var(--ink)')+B(t.len-t.rl,t.rl,88,'var(--ink)')+B(t.p,t.pl,t.strand==='+'?56:88,'var(--het)')+`<line x1="${X(t.v+.5)}" x2="${X(t.v+.5)}" y1="34" y2="112" stroke="var(--var)" stroke-width="3"/><text class="t" x="0" y="48">F →</text><text class="t" x="${W}" y="122" text-anchor="end">← R</text><text class="t" x="${X(t.v)}" y="26" text-anchor="middle">변이 위치</text><text class="t" x="${X(t.p+t.pl/2)}" y="${t.strand==='+'?130:140}" text-anchor="middle">프로브 (${t.strand==='+'?'+':'−'} 가닥)</text>`);
   $('seq').innerHTML=[['위치','chr1:'+t.pos+' (GRCh38)'],['F',t.F],['R',t.R],...(NE[t.id]?[['외부 F',NE[t.id].F],['외부 R',NE[t.id].R]]:[]),['정상 HEX',t.wd||t.wt],['변이 FAM',t.md||t.mut],...(t.wd?[['S','C와 G를 섞은 염기 (rs200637568 자리)']]:[])].map(z=>`<dt>${z[0]}</dt><dd>${z[0]==='S'?z[1]:`<code>${z[1]}</code>`}</dd>`).join('');
-  const A=[[t.len,'표적 산물'],...t.off.map(o=>[o[0],`비특이, 불일치 ${o[1]}`])],mx=2200;
+  const A=[[t.len,'표적 산물'],...t.off.map(o=>[o[0],`비특이, 불일치 ${o[1]}`])],mx=Math.max(...T.flatMap(t=>[t.len,...t.off.map(o=>o[0])]));
   $('off').innerHTML=A.map(a=>`<div class="bar"><span>${a[1]}</span><i style="width:${a[0]/mx*100}%"></i><b>${a[0].toLocaleString()}bp</b></div>`).join('')+(t.off.length?'':'<p class="sub">가상 PCR에서 비특이 산물이 나오지 않았습니다.</p>');
 }
 const pick=id=>{if($('target').value!==id){$('target').value=id;$('target').onchange()}};
