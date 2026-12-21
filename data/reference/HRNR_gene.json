@@ -1,0 +1,48 @@
+{
+ "id": "ENSG00000197915",
+ "version": 7,
+ "display_name": "HRNR",
+ "seq_region_name": "1",
+ "start": 152212076,
+ "end": 152224193,
+ "strand": -1,
+ "assembly_name": "GRCh38",
+ "canonical_transcript": "ENST00000368801.4",
+ "transcripts": [
+  {
+   "id": "ENST00000368801",
+   "version": 4,
+   "is_canonical": 1,
+   "biotype": "protein_coding",
+   "start": 152212076,
+   "end": 152224193,
+   "protein": {
+    "id": "ENSP00000357791",
+    "version": 3,
+    "length": 2850,
+    "start": 152213076,
+    "end": 152223253
+   },
+   "exons": [
+    {
+     "id": "ENSE00001447988",
+     "version": 3,
+     "start": 152224143,
+     "end": 152224193
+    },
+    {
+     "id": "ENSE00001447987",
+     "version": 1,
+     "start": 152223116,
+     "end": 152223278
+    },
+    {
+     "id": "ENSE00001447986",
+     "version": 4,
+     "start": 152212076,
+     "end": 152221490
+    }
+   ]
+  }
+ ]
+}
