@@ -168,16 +168,12 @@
   },
   {
    "id": "off_target_probe_signal",
-   "value": 0,
-   "unit": "HEX signal per copy relative to target",
+   "value": "per product: contained probe sites (table OP); 0 where unknown",
+   "unit": "signal per copy relative to target",
    "status": "assumed",
-   "basis": "no probe-site evidence recorded for the long in-silico products",
-   "location": "PARAMS.OFF_PROBE / condition.offProbe",
-   "range": [
-    0,
-    1
-   ],
-   "note": "Changed in v0.2.0 (was 1). Needs per-product probe-site check from sequence coordinates."
+   "basis": "probe sites inside each long product derived from the repeat-unit table; one signal per site",
+   "location": "data.js OP, engine.js OPC / condition.offProbe",
+   "note": "E2422X and 3321delA assigned; S3296X products unassigned (0). offProbe: 1 gives the pre-0.2.0 rule. Not re-aligned to the reference genome."
   },
   {
    "id": "off_target_mismatch_decay",

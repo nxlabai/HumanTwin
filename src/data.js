@@ -22,6 +22,7 @@
 //     product length l, minimum probe mismatches p=[wt, mut]
 // SN  primer/probe-site SNPs: [site, id, frequency %, distance from 3' end, number of
 //     paralogous units sharing the base, indel flag]; SK site labels
+// OP  probe sites inside long off-target products (see the comment at the table)
 // LP  first-round non-specific products: [length, F mismatches, F 3' end, R mismatches,
 //     R 3' end, contains target, contained paralogous units]
 (function (root) {
@@ -34,7 +35,15 @@ const RX={"K4022X":[],"3321delA":[{"d":8,"F":"TGCTCACCTGGTAGAGGAAAGA","R":"GTCAG
 const HR={K4022X:{m:[6,7],l:179,p:[6,6]},'3321delA':{m:[6,5],l:1224,p:[4,4]},S2554X:{m:[9,9],l:124,p:[5,4]},E2422X:{m:[5,6],l:2741,p:[6,6]},S3296X:{m:[4,7],l:1527,p:[5,6]}};
 const SN={"K4022X":{"c":0.09,"n":5,"v":[["P","rs370295034",0.0245,2,0,0],["F","rs779978288",0.0089,6,0,0],["R","rs141947562",0.0045,4,0,0],["F","rs1231145182",0.0025,8,0,0],["P","rs1365403232",0.0025,4,0,0]]},"3321delA":{"c":0.86,"n":27,"v":[["F","rs151140943",0.1206,6,10,0],["R","rs568796343",0.0937,12,0,0],["R","rs555628366",0.0937,5,0,0],["F","rs1401893961",0.0223,20,0,0],["F","rs1401893961",0.0151,20,0,0],["X","rs550073054",0.0112,15,2,0],["Y","rs199551719",0.0111,22,1,0],["R","rs140963101",0.0067,0,10,0],["Y","rs759486727",0.0045,0,3,0],["X","rs756704014",0.0022,0,10,0],["Y","rs759486727",0.0022,0,7,0]]},"S2554X":{"c":0.22,"n":17,"v":[["R","rs552711622",0.0336,6,0,0],["R","rs199917335",0.0134,7,1,0],["R","rs113878714",0.0134,3,8,0],["F","rs149024902",0.0134,21,7,0],["F","rs548138052",0.0089,0,10,0],["R","1-152307335-A-G",0.0025,9,0,0],["R","rs1388096165",0.0025,18,0,0]]},"E2422X":{"c":0.29,"n":29,"v":[["X","rs552711622",0.0336,3,0,0],["X","rs199917335",0.0134,2,1,0],["X","rs113878714",0.0134,6,8,0],["Y","1-152308241-A-G",0.0126,3,0,0],["P","rs370240442",0.0067,0,0,0],["Y","rs1192566455",0.005,5,4,0],["Y","rs765848278",0.005,6,0,0],["X","1-152307335-A-G",0.0025,0,0,0],["R","rs544055372",0.0022,0,3,0]]},"S3296X":{"c":0.24,"n":16,"v":[["R","rs138132031",0.0194,4,0,0],["R","rs753725043",0.0194,13,0,0],["F","rs138519433",0.0179,13,0,0],["R","rs3126068",0.0089,19,10,0],["P","rs765010019",0.0089,4,0,0],["P","rs761483054",0.0076,16,null,1],["R","rs762000334",0.0067,2,0,0],["R","rs146017726",0.0022,0,10,0]]}},SK={F:'F',R:'R',P:'프로브',X:'외부 F',Y:'외부 R'};
 const LP={"3321delA":[[653,3,0,0,0,1,[]],[2726,2,1,0,0,1,[0,1]],[1754,3,1,0,0,1,[1]],[1625,4,1,0,0,1,[1]],[1751,0,0,4,1,1,[2]],[2723,0,0,4,1,1,[2,3]],[3698,0,0,4,1,1,[2,3,4]],[2600,5,1,0,0,1,[0,1]]],"E2422X":[[1921,2,0,0,0,1,[5]],[3862,0,0,2,0,1,[6,7,8]],[3865,2,0,0,0,1,[3,4,5]],[2890,2,0,2,0,0,[6,7,8]],[2893,4,0,0,0,1,[4,5]],[1921,2,0,3,0,0,[1,2]],[1918,0,0,3,1,1,[6]],[2890,0,0,3,1,1,[6,7]],[1918,2,0,3,1,0,[6,7]],[2893,2,0,3,1,1,[5,6]],[3865,2,0,3,1,1,[5,6,7]],[1918,2,0,4,1,0,[3,4]],[3862,2,0,4,1,0,[6,7,8,9]],[3865,2,0,4,1,0,[1,2,3,4]]]};
-const D={T,VS,RU,NE,HIS,RP,AA,RX,HR,SN,SK,LP};
+// OP  probe sites inside the long in-silico off-target products (T[].off), keyed by product
+//     length: target = the product spans the target amplicon (its own probe site carries the
+//     sample's allele), units = paralogous repeat units (RU row `aa`) whose probe site lies
+//     inside the product. Derived from the RU table: each product is explained uniquely by a
+//     primer pair F@unit a / R@unit b with length = amplicon length + 3 * (aa_a - aa_b) and the
+//     recorded mismatch sum (checked in tests). Not re-aligned against the reference genome.
+//     S3296X products (1,079 and 1,205 bp) are not uniquely explained and are left out.
+const OP={"E2422X":{"2187":{"target":1,"F":2422,"R":1773,"units":[2098,1773]},"3159":{"target":1,"F":2422,"R":1449,"units":[2098,1773,1449]}},"3321delA":{"1082":{"target":1,"F":1431,"R":1107,"units":[1431]},"2054":{"target":1,"F":1755,"R":1107,"units":[1755,1431]},"3029":{"target":1,"F":2080,"R":1107,"units":[2080,1755,1431]}}};
+const D={T,VS,RU,NE,HIS,RP,AA,RX,HR,SN,SK,LP,OP};
 if(typeof module==='object'&&module.exports)module.exports=D;
 root.HumanTwinData=D;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -47,10 +47,22 @@ Since v0.2.0 amplification competition and channel signal are separate. A produc
 | Paralogous repeat unit | yes | `exp(-0.8 * probe mismatches)` | 0 |
 | HRNR, real sequence | yes | `exp(-0.8 * p_wt)` | `exp(-0.8 * p_mut)` |
 | HRNR, hypothetical option | yes | 1 | 0 |
-| Long off-target product | yes | `offProbe` (default 0) | 0 |
+| Long off-target product, sites known | yes | sum of `exp(-0.8 * mismatches)` over contained paralogous sites, plus the wild-type share if it spans the target | variant share if it spans the target |
+| Long off-target product, sites unknown | yes | 0 | 0 |
 | Primer dimer | yes | 0 | 0 |
 
-Open issue: the long off-target products of E2422X (2,187 and 3,159 bp, no primer mismatches) may contain a repeat unit with a probe site. Whether and with which allele they bind a probe must be established from sequence coordinates. Until then the default is no signal and `offProbe: 1` reproduces the earlier assumption. This choice decides whether long extension times reduce single-PCR accuracy for E2422X.
+Probe sites in the long off-target products (`data.js` table `OP`). Each product is explained uniquely by one primer pair in the repeat-unit table: length = amplicon length + 3 x (unit position of F - unit position of R), with the recorded mismatch sum. A test checks this arithmetic.
+
+| Target | Product | F site | R site | Spans target | Paralogous probe sites inside (probe mismatches) |
+|---|---|---|---|---|---|
+| E2422X | 2,187 bp | target (2422) | unit 1773 | yes | 2098 (0), 1773 (0) |
+| E2422X | 3,159 bp | target (2422) | unit 1449 | yes | 2098 (0), 1773 (0), 1449 (1) |
+| 3321delA | 1,082 bp | unit 1431 | target (1107) | yes | 1431 (4) |
+| 3321delA | 2,054 bp | unit 1755 | target (1107) | yes | 1755 (4), 1431 (4) |
+| 3321delA | 3,029 bp | unit 2080 | target (1107) | yes | 2080 (4), 1755 (4), 1431 (4) |
+| S3296X | 1,079 and 1,205 bp | not uniquely assignable | | unknown | unknown, signal set to 0 |
+
+Consequence for E2422X: every copy of a long product carries the sample's allele once and two perfect wild-type sites, so a homozygous variant sample gains HEX signal when long extension lets these products amplify. This is why single-PCR accuracy falls at 135 s and above. Assumptions: one signal per probe site (probe not limiting), allele share taken from the genotype of the seeding template. Limits: derived from the repeat-unit table, not re-aligned to the reference genome; `offProbe: 1` reproduces the earlier rule (every off-target product adds wild-type signal 1).
 
 Channel sensitivity, baseline drift and optical cross-talk are treated symmetrically and are not calibrated.
 
@@ -77,7 +89,7 @@ Carrier probability under Hardy-Weinberg equilibrium: `p = min(1, (2q - q^2) * e
 
 | Item | Status |
 |---|---|
-| 1. Off-target and HRNR probe signal | Changed in v0.2.0; per-product probe-site evidence still open |
+| 1. Off-target and HRNR probe signal | Changed in v0.2.0; probe sites assigned for E2422X and 3321delA, S3296X products open |
 | 2. Injection and competition | Property-tested; mass balance and consumption not modelled |
 | 3. Nested reagent contamination, double counting | Checked, no double counting found; documented and tested. Donor genotype distribution and lot correlation remain layout-based assumptions |
 | 4. Primer-site and probe-site SNPs | Components tested; fixed penalties remain assumptions needing literature or data |

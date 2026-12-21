@@ -57,7 +57,7 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 <div><label for="ext">신장 시간 <output id="extO"></output></label><input id="ext" type="range" min="15" max="180" step="15" value="45"></div>
 <div><label for="cross">프로브 교차반응 (60°C 기준) <output id="crossO"></output></label><input id="cross" type="range" min="0" max="50" step="1" value="6"></div>
 <div><label for="s3">3' 끝이 달라도 증폭될 확률 <output id="s3O"></output></label><input id="s3" type="range" min="0" max="50" step="1" value="5"></div>
-<label class="chk" for="offp"><input id="offp" type="checkbox"> 가상: 긴 비특이 산물에도 정상 프로브가 붙음 (v0.1 모델)</label>
+<label class="chk" for="offp"><input id="offp" type="checkbox"> 가상: 모든 비특이 산물이 정상 신호만 냄 (v0.1 모델)</label>
 <div id="nb"><label class="chk" for="nest"><input id="nest" type="checkbox" checked> 1차 PCR 사용 (nested)</label><label for="c1">1차 사이클 <output id="c1O"></output></label><input id="c1" type="range" min="8" max="25" step="1" value="18"><label for="e1" style="margin-top:18px">1차 신장 시간 <output id="e1O"></output></label><input id="e1" type="range" min="20" max="180" step="5" value="60"></div><h3 class="gh">결합 부위의 드문 SNP</h3><div style="margin-top:12px"><label for="sv">SNP (괄호: 동아시아인 대립유전자 빈도)</label><select id="sv"></select></div>
 <div><label for="sp">이형접합 검체에서 SNP가 있는 쪽</label><select id="sp"><option value="1">변이 대립유전자</option><option value="0">정상 대립유전자</option></select></div><p class="sub" id="sx" style="margin:8px 0 0;font-size:14px"></p>
 <h3 class="gh">FLG 반복 수</h3><div style="margin-top:12px"><label for="rpt">검체의 반복 수 (대립유전자 2개)</label><select id="rpt"><option value="0,0">10 / 10 (참조)</option><option value="0,1">10 / 11</option><option value="1,1">11 / 11</option><option value="0,2">10 / 12</option><option value="1,2">11 / 12</option><option value="2,2">12 / 12</option><option value="r">검체마다 다름 (아일랜드 빈도)</option></select></div>
@@ -104,7 +104,7 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 <li><b>표적 일치:</b> 7쌍 모두 표적에 불일치 없이 붙습니다.</li>
 <li><b>FLG 밖의 산물:</b> 모두 두 프라이머의 불일치 합이 7개 이상입니다. 길이는 36bp짜리 1개를 빼면 모두 1.9kb 이상이라, 짧은 신장 시간에서는 증폭되기 어렵습니다.</li>
 <li><b>FLG 안의 산물:</b> 3321delA와 E2422X의 안쪽 쌍은 다른 반복 단위에서도 같은 길이의 산물을 만들 수 있습니다.</li>
-<li><b>E2422X는 nested PCR을 권합니다.</b> 60°C 모의 결과, 3' 끝 불일치의 증폭 확률이 15% 이상이면 단일 PCR의 정답률이 떨어졌고 nested는 같은 조건에서 100%였습니다. 신장 시간이 135초 이상일 때 단일 PCR의 정답률이 떨어지는 결과는 긴 비특이 산물(2,187bp, 3,159bp)에 정상 프로브가 붙는다고 가정할 때만 나타납니다(가상 조건). 이 산물에 프로브 결합 자리가 있는지는 서열로 확인하지 않았습니다.</li>
+<li><b>E2422X는 nested PCR을 권합니다.</b> 60°C 모의 결과, 3' 끝 불일치의 증폭 확률이 15% 이상이면 단일 PCR의 정답률이 떨어졌고 nested는 같은 조건에서 100%였습니다. 신장 시간이 135초 이상이어도 단일 PCR의 정답률이 떨어졌습니다. 긴 비특이 산물 2개(2,187bp, 3,159bp)는 표적의 F 프라이머에서 시작해 1,773번과 1,449번 단위의 R 자리에서 끝나며, 표적의 프로브 자리 외에 정상 프로브와 똑같은 자리를 2개씩 더 포함하기 때문입니다(3,159bp는 불일치 1개인 자리도 1개 포함). 저장소의 반복 단위 표로 확인한 결과이며 참조 유전체에 다시 정렬하지는 않았습니다.</li>
 <li><b>3321delA는 단일 PCR로 시작해도 됩니다.</b> 60°C 모의 결과, 3' 끝 불일치의 증폭 확률이 50%이거나 신장 시간이 180초여도 단일 PCR의 정답률이 100%였습니다. 다만 최종 산물에 유사 단위가 8~46% 섞이므로, 첫 실험에서 nested와 비교해 확인합니다.</li>
 <li><b>E2422X 안쪽 F:</b> 60°C에서 절반 가까이 접힐 수 있습니다. 3염기쌍의 짧은 헤어핀이고 3' 끝은 접히지 않아 그대로 두었습니다.</li>
 <li><b>K4022X R:</b> 드문 SNP rs141947562(동아시아인 0.0045%)가 3' 끝에서 4염기 떨어진 곳에 있습니다.</li></ul></div>
@@ -131,7 +131,7 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 <li><b>1차 PCR의 비특이 산물:</b> 외부 프라이머가 참조 서열에서 만들 수 있는 4.5kb 이하 산물을 찾아 넣었습니다. 산물에 들어 있는 표적과 유사 단위는 2차 반응의 주형이 됩니다. 1차 효소의 신장 속도는 1kb당 약 30초로 가정했습니다.</li>
 <li><b>교차반응 기본값</b>은 6%, 구분이 어려운 3321delA는 18%로 임의 설정했습니다. 표적 간 우열의 증거로 쓰지 마세요.</li>
 <li><b>판정 기준:</b> 신호 각도 25° 미만 정상, 25~65° 이형접합, 65° 초과 변이. 신호 크기 0.15 미만은 판정 불가입니다. 실측 데이터로 정한 값이 아닌 고정 기준입니다.</li>
-<li><b>비특이 산물의 형광(v0.2에서 변경):</b> 긴 비특이 산물과 HRNR 산물은 프라이머와 효소를 두고 표적과 경쟁하지만, 프로브가 붙는 근거가 있을 때만 형광을 냅니다. 긴 비특이 산물의 프로브 신호는 기본 0이고, 가상 조건을 켜면 이전 모델처럼 모두 정상(HEX) 신호로 더합니다. HRNR은 실제 서열의 프로브 불일치 수에 따라 채널별로 exp(−0.8×불일치 수)만큼 신호를 냅니다. 유사 반복 단위는 이전과 같이 프로브 불일치로 계산합니다.</li>
+<li><b>비특이 산물의 형광(v0.2에서 변경):</b> 긴 비특이 산물과 HRNR 산물은 프라이머와 효소를 두고 표적과 경쟁하지만, 프로브가 붙는 근거가 있을 때만 형광을 냅니다. 긴 비특이 산물은 그 안에 든 프로브 자리만큼 신호를 냅니다. E2422X와 3321delA의 긴 산물은 모두 표적 구간을 포함하므로 검체의 대립유전자 신호를 내고, 함께 포함된 유사 단위의 프로브 자리는 불일치 수에 따라 정상(HEX) 신호를 더합니다. 프로브는 부족하지 않다고 보고 자리마다 신호 1로 계산했습니다. S3296X의 긴 산물은 어느 단위에서 나오는지 표로 정할 수 없어 신호 0으로 두었습니다. 가상 조건을 켜면 이전 모델처럼 모든 비특이 산물을 정상 신호 1로 더합니다. HRNR은 실제 서열의 프로브 불일치 수에 따라 채널별로 exp(−0.8×불일치 수)만큼 신호를 냅니다. 유사 반복 단위는 이전과 같이 프로브 불일치로 계산합니다.</li>
 <li><b>모의 Cq:</b> 3~10회의 중앙값을 기준선으로 빼고, 0.03을 넘어 다음 사이클에도 유지되는 첫 지점을 보간합니다. 넘지 않으면 미검출로 표시합니다. 기준값을 바꾸면 Cq도 달라집니다.</li>
 <li><b>정답률과 신뢰구간:</b> 정답률은 모의 웰에서 센 비율이고, 신뢰구간은 그 표본오차만 나타냅니다. 농도별 정답률은 분석적 검출한계(LoD)가 아니며, 실측 반복과 용량-반응 분석으로 따로 정해야 합니다.</li>
 <li><b>반영하지 않은 것:</b> HRNR을 제외한 다른 유전체 영역, 프로브와 프라이머의 결합, 한 튜브에 여러 표적을 넣는 멀티플렉스.</li>
@@ -145,7 +145,7 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 const HT=HumanTwin,{T,VS,RU,NE,HIS,RP,AA,SN,SK,HR}=HT.data,{DI,setup,call,ok,cq,trial}=HT,rng=HT.makeRng,NC=HT.PARAMS.NC;
 const $=i=>document.getElementById(i),G=['정상','이형접합','변이','NTC'],COL=['var(--wt)','var(--het)','var(--var)','var(--mut)'],L=['W','H','M'];
 let seed=7,plate=[],timer=0;
-const cond=()=>{const t=T.find(x=>x.id===$('target').value);return setup({t,ng:10**+$('dna').value,T:+$('temp').value,ext:+$('ext').value,x:+$('cross').value/100,s3:+$('s3').value/100,c1:+$('c1').value,nest:!!NE[t.id]&&$('nest').checked,hit:+$('hit').value/100,vol:10**+$('vol').value,old:+$('old').value<0?0:10**+$('old').value,open:$('open').checked,ung:$('ung').checked,re:+$('re').value<0?0:10**+$('re').value,src:+$('src').value,inh:+$('inh').value,dil:10**+$('dil').value,bsa:$('bsa').checked,dim:+$('dim').value<2?0:10**+$('dim').value,hot:$('hot').checked,rpt:$('rpt').value,hyp:$('hyp').checked,hm:+$('hm').value,hq:$('hq').checked,e1:+$('e1').value,sv:SN[t.id].v[+$('sv').value]||null,sp:+$('sp').value,offProbe:$('offp').checked?1:0})};
+const cond=()=>{const t=T.find(x=>x.id===$('target').value);return setup({t,ng:10**+$('dna').value,T:+$('temp').value,ext:+$('ext').value,x:+$('cross').value/100,s3:+$('s3').value/100,c1:+$('c1').value,nest:!!NE[t.id]&&$('nest').checked,hit:+$('hit').value/100,vol:10**+$('vol').value,old:+$('old').value<0?0:10**+$('old').value,open:$('open').checked,ung:$('ung').checked,re:+$('re').value<0?0:10**+$('re').value,src:+$('src').value,inh:+$('inh').value,dil:10**+$('dil').value,bsa:$('bsa').checked,dim:+$('dim').value<2?0:10**+$('dim').value,hot:$('hot').checked,rpt:$('rpt').value,hyp:$('hyp').checked,hm:+$('hm').value,hq:$('hq').checked,e1:+$('e1').value,sv:SN[t.id].v[+$('sv').value]||null,sp:+$('sp').value,offProbe:$('offp').checked?1:null})};
 const svg=(id,s)=>{$(id).innerHTML=s};
 const line=(a,X,Y)=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
 let snT='';const snpList=()=>{const t=$('target').value;if(t===snT)return;snT=t;$('sv').innerHTML='<option value="-1">없음</option>'+SN[t].v.map((z,i)=>`<option value="${i}">${SK[z[0]]}: ${z[1]} (${z[2].toFixed(z[2]<.01?4:3)}%)</option>`).join('')};
@@ -308,7 +308,7 @@ $('again').onclick=()=>{seed=seed*31+17|0;run()};
 $('play').onclick=()=>{if(timer)return stop();if(matchMedia('(prefers-reduced-motion:reduce)').matches){$('cyc').value=40;return tick()}$('cyc').value=1;$('play').textContent='멈춤';timer=setInterval(()=>{tick();if(+$('cyc').value>=40)return stop();$('cyc').value=+$('cyc').value+1},110)};
 const set=(d,t,e,p=5,nest=true,hit=0,vol=0,old=-.5,re=-.5,inh=0,dim=1.5)=>{stop();$('rpt').value='0,0';$('hyp').checked=$('hq').checked=$('offp').checked=false;$('hm').value=11;$('e1').value=60;$('sp').value='1';$('sv').value='-1';$('dim').value=dim;$('hot').checked=true;$('inh').value=inh;$('dil').value=0;$('bsa').checked=false;$('re').value=re;$('src').value=0;$('old').value=old;$('open').checked=$('ung').checked=false;$('hit').value=hit;$('vol').value=vol;$('s3').value=p;$('c1').value=18;$('nest').checked=nest;$('cyc').value=40;$('dna').value=d;$('temp').value=t;$('ext').value=e;$('cross').value=cond().t.x*100;run()};
 $('reset').onclick=()=>set(1,60,45);$('low').onclick=()=>set(-2,60,45);
-$('cold').onclick=()=>{$('target').value='3321delA';set(1,54,45)};$('long').onclick=()=>{$('target').value='E2422X';set(1,60,180,5,false);$('offp').checked=true;run()};
+$('cold').onclick=()=>{$('target').value='3321delA';set(1,54,45)};$('long').onclick=()=>{$('target').value='E2422X';set(1,60,180,5,false)};
 $('dirty').onclick=()=>{$('target').value='E2422X';set(1,60,45,5,true,30,0)};
 $('past').onclick=()=>{$('target').value='E2422X';set(1,60,45,5,true,0,0,2)};
 $('reag').onclick=()=>{$('target').value='E2422X';set(-1,60,45,5,true,0,0,-.5,1)};

@@ -107,6 +107,32 @@ test('P0-1: generic off-target products compete for amplification but give probe
   assert.ok(meanF({ ext: 180 }) < meanF({ ext: 45 }) - .02);
 });
 
+test('P0-1: probe-site table for long off-target products is consistent with the repeat-unit table', () => {
+  const mm = (a, b) => [...a].filter((c, i) => c !== b[i]).length;
+  for (const [id, prods] of Object.entries(HT.data.OP)) {
+    const t = T.find(x => x.id === id), rows = HT.data.RU[id].rows, own = rows.find(r => r.own).aa, row = aa => rows.find(r => r.aa === aa);
+    for (const [len, z] of Object.entries(prods)) {
+      const listed = t.off.find(o => o[0] === +len); assert.ok(listed, `${id} ${len} is a listed product`);
+      assert.equal(t.len + 3 * (z.F - z.R), +len, `${id} ${len}: length from unit positions`);
+      assert.equal(mm(row(z.F).F, t.F) + mm(row(z.R).R, t.R), listed[1], `${id} ${len}: mismatch sum`);
+      assert.ok(z.F >= own && own >= z.R && z.target === 1, 'product spans the target unit');
+      for (const u of z.units) assert.ok(u <= z.F && u >= z.R && u !== own, 'listed units lie inside the product');
+    }
+  }
+  // E2422X: both long products contain two paralogous sites identical to the wild-type probe
+  const e = T.find(x => x.id === 'E2422X'), P = aa => HT.data.RU.E2422X.rows.find(r => r.aa === aa).P;
+  assert.equal(P(2098), e.wt); assert.equal(P(1773), e.wt); assert.equal(mm(P(1449), e.wt), 1);
+});
+
+test('P0-1: by default long E2422X products add wild-type signal to variant wells and report the target allele', () => {
+  const run = (g, over, ch) => { const c = HT.condition('E2422X', { nest: false, ext: 180, ...over }); HT.seed(21); let v = 0; for (let i = 0; i < 100; i++) v += HT.well(g, c)[ch][NC - 1]; return v / 100; };
+  assert.ok(run(2, {}, 'H') > run(2, { offProbe: 0 }, 'H') + .2, 'HEX in Mut wells rises with the contained wild-type sites');
+  assert.ok(run(2, {}, 'F') > run(2, { offProbe: 1 }, 'F'), 'the target site inside the product still gives FAM');
+  const r = HT.trial(HT.condition('E2422X', { nest: false, ext: 180 }), 7);
+  assert.equal(r.byGenotype[0].p, 1); assert.ok(r.byGenotype[2].p < .1);
+  assert.equal(HT.trial(HT.condition('E2422X', { ext: 180 }), 7).p, 1); // nested is unaffected
+});
+
 test('P0-1: HRNR contributes probe signal according to its real probe mismatches, per channel', () => {
   for (const t of T) {
     const hv = HT.data.HR[t.id];

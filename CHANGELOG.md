@@ -12,7 +12,7 @@ Pre-submission (P0) work from the research plan. Simulation results change in th
 - Removed a leftover hot-reload script that had no function on the published page.
 
 ### Model
-- **Model change (P0-1):** generic off-target products still compete for amplification but no longer add to the wild-type (HEX) signal by default. The previous behaviour is available as the hypothetical option `offProbe: 1` ("가상: 긴 비특이 산물에도 정상 프로브가 붙음"). Consequence: the drop in single-PCR accuracy for E2422X at extension times of 135 s or more appears only with that option; the "긴 신장" preset now switches it on, and the primer review text says so.
+- **Model change (P0-1):** amplification competition and channel signal of long off-target products are separate. Signal now comes from the probe sites a product contains (`data.js` table `OP`): the target's own site reports the sample's allele, and paralogous sites add wild-type (HEX) signal by their probe mismatches. The E2422X products (2,187 bp: target F to the R site of unit 1773; 3,159 bp: to unit 1449) contain two perfect wild-type probe sites each besides the target site, so single-PCR accuracy for E2422X still drops at extension times of 135 s or more (65% at 135 s, 33% from 150 s; previously 67% and 33%). The 3321delA products span the target with only 4-mismatch paralogous sites. The S3296X products cannot be assigned from the table and give no signal. The previous rule (every off-target product adds wild-type signal 1) remains as the hypothetical option `offProbe: 1` ("가상: 모든 비특이 산물이 정상 신호만 냄").
 - **Model change (P0-1):** HRNR product contributes probe signal per channel as exp(-0.8 x probe mismatches) from the real sequences (4 to 6 mismatches, so below 5% per copy). The hypothetical "probe binds HRNR" option is unchanged.
 - **Model change (P0-6):** simulated Cq uses baseline subtraction and a sustained threshold crossing, per channel; undetected is `null` instead of the sentinel 99. Affects the band positions and the NTC delay figure slightly.
 - (P0-7) The DNA-input panel reports simulated classification accuracy with exact (Clopper-Pearson) 95% intervals and two separate criteria (point estimate, one-sided lower bound). It is no longer called a limit of detection.
@@ -27,5 +27,5 @@ Pre-submission (P0) work from the research plan. Simulation results change in th
 ### Not done
 - Calibration or validation against measured data; uncertainty of parameters.
 - Phased haplotype input for repeat structures beyond 10 to 12 repeats (P0-5 is documented as a scope limit only).
-- Per-product probe-site check for the long off-target products from sequence coordinates.
+- Re-alignment of the long off-target products against the reference genome (the probe-site table is derived from the repeat-unit table), and assignment of the two S3296X products.
 - Full data provenance (transcript, accessions, releases, raw files), English interface, license.
