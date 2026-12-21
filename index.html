@@ -58,6 +58,8 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 <div><label for="s3">3' 끝이 달라도 증폭될 확률 <output id="s3O"></output></label><input id="s3" type="range" min="0" max="50" step="1" value="5"></div>
 <div id="nb"><label class="chk" for="nest"><input id="nest" type="checkbox" checked> 1차 PCR 사용 (nested)</label><label for="c1">1차 사이클 <output id="c1O"></output></label><input id="c1" type="range" min="8" max="25" step="1" value="18"></div><h3 class="gh">FLG 반복 수</h3><div style="margin-top:12px"><label for="rpt">검체의 반복 수 (대립유전자 2개)</label><select id="rpt"><option value="0,0">10 / 10 (참조)</option><option value="0,1">10 / 11</option><option value="1,1">11 / 11</option><option value="0,2">10 / 12</option><option value="1,2">11 / 12</option><option value="2,2">12 / 12</option><option value="r">검체마다 다름</option></select></div>
 <div id="rs"></div><label class="chk" for="hyp"><input id="hyp" type="checkbox"> 가상: 표적이 8번 단위에 있을 때</label>
+<h3 class="gh">유사 유전자 HRNR</h3><div><label for="hm">두 프라이머의 불일치 합 <output id="hmO"></output></label><input id="hm" type="range" min="0" max="11" step="1" value="11"></div>
+<label class="chk" for="hq"><input id="hq" type="checkbox"> 가상: 정상 프로브도 HRNR에 붙음</label><p class="sub" id="hx" style="margin:6px 0 0;font-size:14px"></p>
 <h3 class="gh">프라이머 다이머</h3><div><label for="dim">초기 다이머 수준 <output id="dimO"></output></label><input id="dim" type="range" min="1.5" max="6" step="0.5" value="1.5"></div>
 <label class="chk" for="hot"><input id="hot" type="checkbox" checked> 핫스타트 효소 사용</label><p class="sub" id="dx" style="margin:6px 0 0;font-size:14px"></p>
 <h3 class="gh">검체 속 PCR 저해물질</h3><div><label for="inh">저해물질 농도 <output id="inhO"></output></label><input id="inh" type="range" min="0" max="10" step="0.5" value="0"></div>
@@ -69,7 +71,7 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 <div><label for="re">반응당 시약 속 DNA <output id="reO"></output></label><input id="re" type="range" min="-0.5" max="4" step="0.5" value="-0.5"></div>
 <div><label for="src">시약 오염의 출처</label><select id="src"><option value="0">사람 gDNA (정상)</option><option value="1">사람 gDNA (이형접합)</option><option value="2">변이 양성 대조 플라스미드</option></select></div>
 <p class="sub" id="nx" style="margin:10px 0 0;font-size:14px"></p>
-<div class="row"><button id="reset">기본값</button><button id="low">DNA 부족</button><button id="cold">낮은 온도</button><button id="long">긴 신장</button><button id="weak">3' 특이성 낮음</button><button id="rep12">반복 수 차이</button><button id="dimer">프라이머 다이머</button><button id="inhib">저해물질</button><button id="dirty">웰 간 오염</button><button id="past">이전 산물</button><button id="reag">시약 오염</button></div></div>
+<div class="row"><button id="reset">기본값</button><button id="low">DNA 부족</button><button id="cold">낮은 온도</button><button id="long">긴 신장</button><button id="weak">3' 특이성 낮음</button><button id="rep12">반복 수 차이</button><button id="hrnr">HRNR 증폭</button><button id="dimer">프라이머 다이머</button><button id="inhib">저해물질</button><button id="dirty">웰 간 오염</button><button id="past">이전 산물</button><button id="reag">시약 오염</button></div></div>
 <div><canvas id="gel" role="img" aria-label="플레이트 12열의 형광 신호. 세로축은 사이클"></canvas><p class="tip" id="gi" style="margin:8px 0 0;min-height:44px">밴드에 포인터를 두면 해당 웰의 신호가 나옵니다.</p>
 <div class="key"><span><i style="background:var(--wt)"></i>정상 판정</span><span><i style="background:var(--het)"></i>이형접합 판정</span><span><i style="background:var(--var)"></i>변이 판정</span><span>밴드: 웰마다 신호가 나타난 사이클. 흐린 밴드: 교차반응이나 유사 단위. 번짐: 그 사이클에 늘어난 형광</span></div>
 <label for="cyc">사이클 <output id="cycO"></output></label><input id="cyc" type="range" min="1" max="40" step="1" value="40">
@@ -103,9 +105,10 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 <li><b>PCR 저해물질:</b> 농도 1은 증폭 효율이 절반이 되는 양입니다. 검체마다 농도가 다르고(로그정규, 표준편차 0.6), NTC에는 없습니다. 검체를 희석하면 DNA와 저해물질이 함께 줄고, BSA는 유효 농도를 1/5로 낮춘다고 가정했습니다. 헴, 멜라닌, 잔류 에탄올 같은 물질별 차이와 형광 소광은 넣지 않았습니다.</li>
 <li><b>프라이머 다이머:</b> 3' 끝이 상대 프라이머에 연속으로 붙는 결합 에너지를 실제 서열에서 계산하고, −3 kcal/mol 한 쌍을 기준으로 상대적인 생성량을 정했습니다. 초기 다이머 수준은 그 기준의 웰당 개수입니다. 핫스타트는 1/1,000로 줄이고, 생긴 다이머는 효율 90%로 증폭된다고 가정했습니다. 프로브에는 신호가 나타나지 않지만 프라이머와 효소를 두고 표적과 경쟁합니다. 중간에 불일치가 있는 결합, 헤어핀, 프로브와의 결합은 넣지 않았습니다.</li>
 <li><b>FLG 반복 수:</b> 11회 대립유전자는 8번 단위, 12회는 8번과 10번 단위가 중복된 것으로 보았습니다(Sandilands 2007). 중복된 단위는 참조 서열과 똑같다고 가정하고 이음매 서열을 만들어 프라이머 불일치를 계산했습니다. 검체마다 다름은 아일랜드 인구의 빈도(10회 33.9%, 11회 51.5%, 12회 14.6%)를 씁니다. 한국인 빈도는 찾지 못했습니다. 가상 조건은 중복된 두 단위 중 하나에만 변이가 있다고 가정합니다.</li>
+<li><b>유사 유전자 HRNR:</b> HRNR 전체 서열에서 내부 프라이머가 만들 수 있는 산물을 찾아 불일치가 가장 적은 것을 넣었습니다. 불일치 1개당 결합 온도(Tm)가 5°C 내려간다고 가정했습니다. 외부 프라이머도 HRNR에 맞는 자리가 없어 nested에서는 HRNR이 희석된다고 보았습니다. 가상 조건은 실제 서열과 다른 설계였을 때를 보여 줍니다.</li>
 <li><b>교차반응 기본값</b>은 6%, 구분이 어려운 3321delA는 18%로 임의 설정했습니다. 표적 간 우열의 증거로 쓰지 마세요.</li>
 <li><b>판정 기준:</b> 신호 각도 25° 미만 정상, 25~65° 이형접합, 65° 초과 변이. 신호 크기 0.15 미만은 판정 불가입니다.</li>
-<li><b>반영하지 않은 것:</b> 1차 PCR의 더 긴 비특이 산물, 유사 유전자 HRNR, 결합 부위의 드문 SNP.</li>
+<li><b>반영하지 않은 것:</b> 1차 PCR의 더 긴 비특이 산물, HRNR을 제외한 다른 유전체 영역, 결합 부위의 드문 SNP.</li>
 <li>실측 데이터가 나오면 효율과 교차반응을 그 값으로 바꿔야 예측에 쓸 수 있습니다.</li></ul></section>
 <script>
 {
@@ -125,6 +128,10 @@ const UN=Object.fromEntries(T.map(t=>[t.id,RU[t.id].rows.filter(z=>!z.own).map(z
 const RX={"K4022X":[],"3321delA":[{"d":8,"F":"ATGAGTGCTCACCTGGTAGAG","R":"TGTCAGCCCACGGACAGGC","P":"TCCCCTGACCGGCC","X":"CCAGAGGAAGTCTGTGTGTGAC","Y":"GTGACAATGAGGGACATTCAGAA"},{"d":10,"F":"ATGAGTGCTCACCTGGTAGAG","R":"TGTCAGCCCACGGACAGGC","P":"CCTGCTGACCGGCC","X":"AGGAATTCTCTGCATGATGAGT","Y":"GTGACAGTGAGGGACATTCAGAA"}],"S2554X":[{"d":8,"F":"CACTGTCACTGTCCTGGCTCAC","R":"CAAGCAGAACAACACGTAATGAG","P":"CCCTCTGATTGTCCCT"},{"d":10,"F":"GACTGTCACTGTCCTGGCTAAC","R":"CCAGCAGACAAACTCGTAATGAC","P":"CCCGCTGATTGTCCCT"}],"E2422X":[{"d":8,"F":"CCTGACCGTCTTGGGATGC","R":"CACAGTCAGTGTCAGCCCAC","P":"AGCACTCATGAACAGTC","X":"TCCTGATTGTTCCTCATTACGT","Y":"TCACCATGAAGCTTCCACTCAT"},{"d":10,"F":"CCTGACCCTCTTGGGACGC","R":"CACAGTCAGTGTCAGCCCAC","P":"AGCACTCATGAACAGTC","X":"TCCTGATTGTTCGTCATTACGA","Y":"TCACCATGAAGCTTCCACTCAG"}],"S3296X":[{"d":8,"F":"GTGCCCAATGCCTGAGTG","R":"CTCAGGAGCAGCTAAGAGAT","P":"CTGCACTTGATCTTGCC"},{"d":10,"F":"GTGCCCAATGCCTGAGTG","R":"CTCAGGAGCAGTCAAGAGAT","P":"CTGCACTTGATCTTGCC"}]};
 // 8번 또는 10번 단위가 중복된 대립유전자에서 추가되는 유사 단위 (이음매 서열 포함)
 for(const t of T)for(const z of RX[t.id]){const p=diff(z.P,t.wt),o=NE[t.id];UN[t.id].push({f:diff(z.F,t.F),r:diff(z.R,t.R),x:o&&diff(z.X,o.F),y:o&&diff(z.Y,o.R),h:Math.exp(-.8*(p[0]+p[1])),d:z.d})}
+// HRNR(GRCh38 1:152212076-152224193) 전체에서 불일치가 가장 적은 산물: [프라이머별 불일치, 산물 길이], p = 정상/변이 프로브의 최소 불일치
+const HR={K4022X:{m:[7,6],l:1679,p:[6,6]},'3321delA':{m:[7,6],l:884,p:[4,4]},S2554X:{m:[9,9],l:124,p:[5,4]},E2422X:{m:[5,6],l:2741,p:[6,6]},S3296X:{m:[4,7],l:1527,p:[5,6]}};
+// 불일치 1개당 Tm 5°C 감소(20염기 중 1개), 완전 일치 Tm 62°C로 본 결합 비율
+const bind=(m,T)=>1/(1+Math.exp((T-62+5*m)/1.5));
 const IRE=[.339,.854]; // 10회 33.9%, 11회 51.5%, 12회 14.6% (아일랜드, Brown 2012)
 const LONG={S3296X:[[2177,4]]}; // 10번 중복에서 새로 생기는 긴 산물
 const prime=([m,e],c)=>Math.exp(-.7*m*Math.max(.2,1+(c.T-60)/8))*(e?Math.pow(c.s3,Math.max(.2,1+(c.T-60)/10)):1);
@@ -140,7 +147,7 @@ const seedD=(c,d)=>c.dim*d.p*Math.exp(-(c.T-60)*.2)/(c.hot?HOT:1);
 const BSA=5; // BSA가 저해물질의 유효 농도를 낮추는 배수(가정)
 const CARRY=1e-4; // 1:1,000 희석 후 1/10 부피를 2차 반응에 사용
 const setup=c=>({...c,k:UN[c.t.id].filter(u=>!u.d||c.rpt!=='0,0').map(u=>({d:u.d,i:prime(u.f,c)*prime(u.r,c),h:u.h,...(c.nest?{o:prime(u.x,c)*prime(u.y,c),l:prime(u.x,c)+prime(u.y,c)}:{})}))});
-const cond=()=>{const t=T.find(x=>x.id===$('target').value);return setup({t,ng:10**+$('dna').value,T:+$('temp').value,ext:+$('ext').value,x:+$('cross').value/100,s3:+$('s3').value/100,c1:+$('c1').value,nest:!!NE[t.id]&&$('nest').checked,hit:+$('hit').value/100,vol:10**+$('vol').value,old:+$('old').value<0?0:10**+$('old').value,open:$('open').checked,ung:$('ung').checked,re:+$('re').value<0?0:10**+$('re').value,src:+$('src').value,inh:+$('inh').value,dil:10**+$('dil').value,bsa:$('bsa').checked,dim:+$('dim').value<2?0:10**+$('dim').value,hot:$('hot').checked,rpt:$('rpt').value,hyp:$('hyp').checked})};
+const cond=()=>{const t=T.find(x=>x.id===$('target').value);return setup({t,ng:10**+$('dna').value,T:+$('temp').value,ext:+$('ext').value,x:+$('cross').value/100,s3:+$('s3').value/100,c1:+$('c1').value,nest:!!NE[t.id]&&$('nest').checked,hit:+$('hit').value/100,vol:10**+$('vol').value,old:+$('old').value<0?0:10**+$('old').value,open:$('open').checked,ung:$('ung').checked,re:+$('re').value<0?0:10**+$('re').value,src:+$('src').value,inh:+$('inh').value,dil:10**+$('dil').value,bsa:$('bsa').checked,dim:+$('dim').value<2?0:10**+$('dim').value,hot:$('hot').checked,rpt:$('rpt').value,hyp:$('hyp').checked,hm:+$('hm').value,hq:$('hq').checked})};
 const reach=(len,ext)=>1/(1+Math.exp((len-20*ext)/200));
 function well(g,c){
   // 저해물질: 검체와 함께 들어오므로 NTC에는 없음. 농도 1에서 증폭 효율이 절반
@@ -162,7 +169,7 @@ function well(g,c){
   reag();
   if(c.nest){ // 1차 PCR: 외부 프라이머로 표적 단위를 먼저 증폭
     const E1=.95*(1+.01*gauss())*fi;let a=1,S=0,d1=c.dim?pois(seedD(c,DI[c.t.id].o)):0;const K1=U.reduce((q,v,j)=>q+v*c.k[j].o,0);
-    for(let i=1;i<=c.c1;i++){const k=CAP/(CAP+((w+m)*a+K1*S+d1)*3);d1*=1+.9*fi*k;S=S*(1+E1*k)+E1*E1*i*k;a*=1+E1*k}
+    for(let i=1;i<=c.c1;i++){const k=CAP/(CAP+((w+m)*a+K1*S+d1)*3);d1*=1+.9*fi*k;S=S*(1+E1*k)+E1*E1*(i-1)*k;a*=1+E1*k}
     w=pois(w*a*CARRY);m=pois(m*a*CARRY);const D=n*Math.pow(1+E1,c.c1);prev(c.old); // 2차 반응에는 UNG를 쓸 수 없음(1차 산물도 분해됨)
     splash(D/(1+3*D/CAP)*c.vol/20000); // 1차 산물 20µL 튜브를 열 때 튐
 U=U.map((v,j)=>pois(v*(1+c.k[j].l*E1*c.c1+c.k[j].o*S)*CARRY));reag();
@@ -170,34 +177,37 @@ U=U.map((v,j)=>pois(v*(1+c.k[j].l*E1*c.c1+c.k[j].o*S)*CARRY));reag();
   const K=U.reduce((q,v,j)=>q+v*c.k[j].i,0),Kh=U.reduce((q,v,j)=>q+v*c.k[j].i*c.k[j].h,0);let pp=0,ph=0;
   const N=(g===3?0:n)+gd,off=!N?[]:[...c.t.off,...(d10&&LONG[c.t.id]||[]).map(v=>[...v,d10/2])].map(([len,mm,q=1])=>({a:pois((c.nest?N*CARRY+gd:N)*q),e:E/reach(c.t.len,c.ext)*reach(len,c.ext)*Math.exp(-mm*Math.max(.05,.35*(1+(c.T-60)/8)))}));
   const x=Math.min(1,c.x*Math.exp(-(c.T-60)*.25)),pb=1/(1+Math.exp(c.T-66)),gain=1+.03*gauss(),F=[],H=[];
+  // HRNR: gDNA에 표적과 같은 수로 있음. 외부 프라이머는 맞지 않아 nested에서는 희석만 됨
+  const hv=HR[c.t.id],real=c.hm>10,hn=(c.nest?N*CARRY+gd:N)*(real?bind(hv.m[0],c.T)*bind(hv.m[1],c.T):bind(c.hm/2,c.T)**2),hl=real?hv.l:c.t.len,he=E/reach(c.t.len,c.ext)*reach(hl,c.ext);let hr=0;
   const di=DI[c.t.id].i;let pd=c.dim?pois(seedD(c,di)):0,syb=99;
   for(let i=0;i<NC;i++){
-    const s=w+m+pp+pd+off.reduce((a,o)=>a+o.a,0),k=CAP/(CAP+s*3),inj=E*E*(i+1)*k;
+    const s=w+m+pp+pd+hr+off.reduce((a,o)=>a+o.a,0),k=CAP/(CAP+s*3),inj=E*E*i*k; // 오결합 산물은 2번째 사이클부터 완성됨
     pp+=pp*E*k+K*inj;ph+=ph*E*k+Kh*inj;
-    w*=1+E*k;m*=1+E*k;pd*=1+.9*f2*k;off.forEach(o=>o.a*=1+o.e*k);
-    const ds=w+m+pp+off.reduce((a,o)=>a+o.a,0)+pd*di.len/c.t.len;if(syb>NC&&ds/(ds+CAP)>.03)syb=i+1; // SYBR라면 보일 신호(길이 비례)
-    const W=w+ph+off.reduce((a,o)=>a+o.a,0),z=v=>v/(v+CAP),tot=z(W+m),r=W+m?W/(W+m):0;
+    w*=1+E*k;m*=1+E*k;pd*=1+.9*f2*k;hr+=hr*he*k+hn*he*he*i*k;off.forEach(o=>o.a*=1+o.e*k);
+    const ds=w+m+pp+off.reduce((a,o)=>a+o.a,0)+pd*di.len/c.t.len+hr*hl/c.t.len;if(syb>NC&&ds/(ds+CAP)>.03)syb=i+1; // SYBR라면 보일 신호(길이 비례)
+    const W=w+ph+(c.hq?hr:0)+off.reduce((a,o)=>a+o.a,0),z=v=>v/(v+CAP),tot=z(W+m),r=W+m?W/(W+m):0;
     F.push(Math.max(0,gain*pb*tot*((1-r)+x*r)+.006*gauss()));H.push(Math.max(0,gain*pb*tot*(r+x*(1-r))+.006*gauss()));
   }
-  return{g,F,H,sim:pp/(w+m+pp||1),cont,past,lot,I,late,hp,syb,dz:pd/(w+m+pp+pd||1)};
+  return{g,F,H,sim:pp/(w+m+pp||1),cont,past,lot,I,late,hp,syb,dz:pd/(w+m+pp+pd||1),hz:hr/(w+m+pp+pd+hr+1e6)};
 }
 const call=(f,h)=>{if(Math.hypot(f,h)<.15)return -1;const a=Math.atan2(f,h)*180/Math.PI;return a<25?0:a>65?2:1};
 const ok=(w,c)=>w.g===3?c===-1:c===w.g;
 const svg=(id,s)=>{$(id).innerHTML=s};
 const line=(a,X,Y)=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
 function run(){const c=cond();rnd=rng(seed);plate=[];for(let r=0;r<8;r++)for(let k=0;k<12;k++)plate.push(well(k<4?0:k<8?1:k<11?2:3,c));all()}
-const trial=c=>{rnd=rng(seed);let k=0,q=0,no=0,ip=0,dz=0,ys=[];const ct=w=>Math.min(cross(w.F),cross(w.H))+1,A=[],Z=[],G3=[0,0,0],av=a=>a.reduce((p,v)=>p+v,0)/a.length;for(let i=0;i<300;i++){const w=well(i%3,c),e=call(w.F[NC-1],w.H[NC-1]);k+=ok(w,e);no+=e<0;ip+=w.late>=2;dz+=w.dz;q+=w.sim;if(ct(w)<90)A.push(ct(w))}let z=0;for(let i=0;i<200;i++){const w=well(3,c);if(w.syb<=NC)ys.push(w.syb);const e=call(w.F[NC-1],w.H[NC-1]);if(!ok(w,e)){z++;G3[e]++;Z.push(ct(w))}}return{p:k/300,q:q/300,z:z/200,no:no/300,ip:ip/300,dz:dz/300,ys:ys.length/200,yc:ys.length?av(ys):0,G3,d:Z.length&&A.length?av(Z)-av(A):null}};
+const trial=c=>{rnd=rng(seed);let k=0,q=0,no=0,ip=0,dz=0,hz=0,ys=[];const ct=w=>Math.min(cross(w.F),cross(w.H))+1,A=[],Z=[],G3=[0,0,0],av=a=>a.reduce((p,v)=>p+v,0)/a.length;for(let i=0;i<300;i++){const w=well(i%3,c),e=call(w.F[NC-1],w.H[NC-1]);k+=ok(w,e);no+=e<0;ip+=w.late>=2;dz+=w.dz;hz+=w.hz;q+=w.sim;if(ct(w)<90)A.push(ct(w))}let z=0;for(let i=0;i<200;i++){const w=well(3,c);if(w.syb<=NC)ys.push(w.syb);const e=call(w.F[NC-1],w.H[NC-1]);if(!ok(w,e)){z++;G3[e]++;Z.push(ct(w))}}return{p:k/300,q:q/300,z:z/200,no:no/300,ip:ip/300,dz:dz/300,hz:hz/300,ys:ys.length/200,yc:ys.length?av(ys):0,G3,d:Z.length&&A.length?av(Z)-av(A):null}};
 const pct=v=>v>0&&v<.001?'0.1% 미만':(v*100).toFixed(v<.1?1:0)+'%';
 const G3N=['정상','이형접합','변이'];
 function compare(){
   const c=cond(),has=!!NE[c.t.id];$('nb').style.display=has?'':'none';$('c1').disabled=!c.nest;
+  const hv=HR[c.t.id];$('hx').textContent=`실제 서열: 프라이머 불일치 합 ${hv.m[0]+hv.m[1]}개, 프로브 불일치 ${Math.min(...hv.p)}개 이상`;
   const tu={'3321delA':2,S2554X:7,E2422X:7,S3296X:9}[c.t.id],tn=c.hyp?8:tu;
   $('rs').innerHTML=(c.rpt==='r'?[0,1,2]:c.rpt.split(',').map(Number)).map(v=>{const L=[];for(let k=1;k<11;k++){L.push([k,k===tn?'t':'']);if(k===8&&v>0||k===10&&v>1)L.push([k,'d'])}return `<div class="flg-r" role="img" aria-label="반복 ${v+10}회 대립유전자">${L.map(q=>`<i class="${q[1]}">${q[0]}</i>`).join('')}</div>`}).join('')+`<p class="sub" style="margin:8px 0 0;font-size:14px">${tn?`주황: 표적이 있는 ${tn}번 단위`:'표적은 반복 구간 뒤에 있음'}${c.rpt==='0,0'?'':', 테두리: 중복된 단위'}</p>`;
   const dq=(n,d)=>d.g?`${n} ${d.n} ${d.q} (${d.g.toFixed(1)} kcal/mol)`:`${n} 3염기 이상 결합 없음`;
   $('dx').textContent='가장 강한 3\' 끝 결합: '+dq(has?'내부':'',DI[c.t.id].i).trim()+(has?', '+dq('외부',DI[c.t.id].o):'');
   $('nx').textContent=has?'':`${c.t.id}는 단일 PCR 설계라 1차 PCR이 없습니다.`;
   const R=(has?[['단일 PCR',false],['Nested PCR',true]]:[['단일 PCR',false]]).map(([n,v])=>({n,...trial(setup({...c,nest:v}))}));
-  $('cmp').innerHTML=(has?'<h3>1차 PCR 효과: 같은 조건에서의 정답률</h3>'+R.map(z=>`<div class="bar"><span>${z.n}</span><i style="width:${z.p*100}%"></i><b>${Math.round(z.p*100)}%</b></div>`).join(''):'')+`<p>최종 산물 중 유사 반복 단위의 비율: ${R.map(z=>(has?z.n+' ':'')+pct(z.q)).join(', ')} (유전자형마다 100웰 모의)</p>${c.inh||c.dim?`<p>틀린 유전자형: ${R.map(z=>(has?z.n+' ':'')+Math.round((1-z.p-z.no)*100)+'%').join(', ')}. 판정 불가: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.no*100)+'%').join(', ')}</p>`:''}${c.dim?`<p>최종 산물 중 다이머 비율: ${R.map(z=>(has?z.n+' ':'')+pct(z.dz)).join(', ')}</p><p>SYBR로 검출했다면 NTC에 다이머 신호가 나올 비율: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.ys*100)+'%'+(z.ys?` (평균 ${z.yc.toFixed(1)}회)`:'')).join(', ')}</p>`:''}${c.inh?`<p>내부 대조(IPC) 신호가 2회 이상 늦은 검체: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.ip*100)+'%').join(', ')}${has?' (Nested는 2차 반응에 IPC를 넣은 경우)':''}</p>`:''}<p>NTC 양성률: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.z*100)+'%').join(', ')} (200웰 모의)${R.some(z=>z.d!==null)?'. 양성 NTC의 신호는 검체보다 평균 '+R.filter(z=>z.d!==null).map(z=>(has?z.n+' ':'')+Math.max(0,z.d).toFixed(1)+'회').join(', ')+' 늦음':''}</p>`+R.filter(z=>z.z).map(z=>`<p>${has?z.n+' ':''}양성 NTC의 판정: ${G3N.map((n,i)=>n+' '+Math.round(z.G3[i]/z.z/2)+'%').join(', ')}</p>`).join('');
+  $('cmp').innerHTML=(has?'<h3>1차 PCR 효과: 같은 조건에서의 정답률</h3>'+R.map(z=>`<div class="bar"><span>${z.n}</span><i style="width:${z.p*100}%"></i><b>${Math.round(z.p*100)}%</b></div>`).join(''):'')+`<p>최종 산물 중 유사 반복 단위의 비율: ${R.map(z=>(has?z.n+' ':'')+pct(z.q)).join(', ')} (유전자형마다 100웰 모의)</p>${`<p>최종 산물 중 HRNR 비율: ${R.map(z=>(has?z.n+' ':'')+pct(z.hz)).join(', ')}</p>`}${c.inh||c.dim||c.hm<11||c.hq?`<p>틀린 유전자형: ${R.map(z=>(has?z.n+' ':'')+Math.round((1-z.p-z.no)*100)+'%').join(', ')}. 판정 불가: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.no*100)+'%').join(', ')}</p>`:''}${c.dim?`<p>최종 산물 중 다이머 비율: ${R.map(z=>(has?z.n+' ':'')+pct(z.dz)).join(', ')}</p><p>SYBR로 검출했다면 NTC에 다이머 신호가 나올 비율: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.ys*100)+'%'+(z.ys?` (평균 ${z.yc.toFixed(1)}회)`:'')).join(', ')}</p>`:''}${c.inh?`<p>내부 대조(IPC) 신호가 2회 이상 늦은 검체: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.ip*100)+'%').join(', ')}${has?' (Nested는 2차 반응에 IPC를 넣은 경우)':''}</p>`:''}<p>NTC 양성률: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.z*100)+'%').join(', ')} (200웰 모의)${R.some(z=>z.d!==null)?'. 양성 NTC의 신호는 검체보다 평균 '+R.filter(z=>z.d!==null).map(z=>(has?z.n+' ':'')+Math.max(0,z.d).toFixed(1)+'회').join(', ')+' 늦음':''}</p>`+R.filter(z=>z.z).map(z=>`<p>${has?z.n+' ':''}양성 NTC의 판정: ${G3N.map((n,i)=>n+' '+Math.round(z.G3[i]/z.z/2)+'%').join(', ')}</p>`).join('');
 }
 function plateDraw(){
   gel();
@@ -329,18 +339,18 @@ function need(){
 let shown='';
 const charts=()=>{curve('fam','F');curve('hex','H');cluster();lod();map();gene();gel();prot();sim();shown=$('target').value};
 const update=()=>{plateDraw();curve('fam','F');curve('hex','H');cluster();lod();if(shown!==$('target').value){map();gene();prot();sim();shown=$('target').value}};
-function all(){const c=cond();$('dnaO').textContent=(c.ng<1?c.ng.toFixed(2):c.ng.toFixed(1))+'ng';$('tempO').textContent=c.T+'°C';$('extO').textContent=c.ext+'초';$('crossO').textContent=Math.round(c.x*100)+'%';$('s3O').textContent=Math.round(c.s3*100)+'%';$('c1O').textContent=c.c1+'회';$('hitO').textContent=Math.round(c.hit*100)+'%';$('dimO').textContent=c.dim?Math.round(c.dim).toLocaleString():'없음';$('inhO').textContent=c.inh?c.inh.toFixed(1):'없음';$('dilO').textContent=c.dil>1?Math.round(c.dil)+'배':'없음';$('reO').textContent=c.re?Math.round(c.re).toLocaleString()+'카피':'없음';$('oldO').textContent=c.old?Math.round(c.old).toLocaleString()+'카피':'없음';$('volO').textContent=+c.vol.toPrecision(1)+'nL';lodCalc();compare();update();seqs();reps();need()}
+function all(){const c=cond();$('dnaO').textContent=(c.ng<1?c.ng.toFixed(2):c.ng.toFixed(1))+'ng';$('tempO').textContent=c.T+'°C';$('extO').textContent=c.ext+'초';$('crossO').textContent=Math.round(c.x*100)+'%';$('s3O').textContent=Math.round(c.s3*100)+'%';$('c1O').textContent=c.c1+'회';$('hitO').textContent=Math.round(c.hit*100)+'%';$('hmO').textContent=c.hm>10?'실제 서열':'가상 '+c.hm+'개';$('dimO').textContent=c.dim?Math.round(c.dim).toLocaleString():'없음';$('inhO').textContent=c.inh?c.inh.toFixed(1):'없음';$('dilO').textContent=c.dil>1?Math.round(c.dil)+'배':'없음';$('reO').textContent=c.re?Math.round(c.re).toLocaleString()+'카피':'없음';$('oldO').textContent=c.old?Math.round(c.old).toLocaleString()+'카피':'없음';$('volO').textContent=+c.vol.toPrecision(1)+'nL';lodCalc();compare();update();seqs();reps();need()}
 const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='증폭 재생'};
 const tick=()=>{plateDraw();curve('fam','F');curve('hex','H');cluster()};
 $('target').innerHTML=T.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
 $('target').onchange=()=>{$('cross').value=cond().t.x*100;run()};
-for(const i of['nest','open','ung','src','bsa','hot','rpt','hyp'])$(i).onchange=run;
-for(const i of['dna','temp','ext','cross','s3','c1','hit','vol','old','re','inh','dil','dim'])$(i).oninput=run;
+for(const i of['nest','open','ung','src','bsa','hot','rpt','hyp','hq'])$(i).onchange=run;
+for(const i of['dna','temp','ext','cross','s3','c1','hit','vol','old','re','inh','dil','dim','hm'])$(i).oninput=run;
 for(const i of['want','rich'])$(i).oninput=need;
 $('cyc').oninput=()=>{stop();tick()};
 $('again').onclick=()=>{seed=seed*31+17|0;run()};
 $('play').onclick=()=>{if(timer)return stop();if(matchMedia('(prefers-reduced-motion:reduce)').matches){$('cyc').value=40;return tick()}$('cyc').value=1;$('play').textContent='멈춤';timer=setInterval(()=>{tick();if(+$('cyc').value>=40)return stop();$('cyc').value=+$('cyc').value+1},110)};
-const set=(d,t,e,p=5,nest=true,hit=0,vol=0,old=-.5,re=-.5,inh=0,dim=1.5)=>{stop();$('rpt').value='0,0';$('hyp').checked=false;$('dim').value=dim;$('hot').checked=true;$('inh').value=inh;$('dil').value=0;$('bsa').checked=false;$('re').value=re;$('src').value=0;$('old').value=old;$('open').checked=$('ung').checked=false;$('hit').value=hit;$('vol').value=vol;$('s3').value=p;$('c1').value=18;$('nest').checked=nest;$('cyc').value=40;$('dna').value=d;$('temp').value=t;$('ext').value=e;$('cross').value=cond().t.x*100;run()};
+const set=(d,t,e,p=5,nest=true,hit=0,vol=0,old=-.5,re=-.5,inh=0,dim=1.5)=>{stop();$('rpt').value='0,0';$('hyp').checked=$('hq').checked=false;$('hm').value=11;$('dim').value=dim;$('hot').checked=true;$('inh').value=inh;$('dil').value=0;$('bsa').checked=false;$('re').value=re;$('src').value=0;$('old').value=old;$('open').checked=$('ung').checked=false;$('hit').value=hit;$('vol').value=vol;$('s3').value=p;$('c1').value=18;$('nest').checked=nest;$('cyc').value=40;$('dna').value=d;$('temp').value=t;$('ext').value=e;$('cross').value=cond().t.x*100;run()};
 $('reset').onclick=()=>set(1,60,45);$('low').onclick=()=>set(-2,60,45);
 $('cold').onclick=()=>{$('target').value='3321delA';set(1,54,45)};$('long').onclick=()=>{$('target').value='E2422X';set(1,60,180,5,false)};
 $('dirty').onclick=()=>{$('target').value='E2422X';set(1,60,45,5,true,30,0)};
@@ -348,7 +358,8 @@ $('past').onclick=()=>{$('target').value='E2422X';set(1,60,45,5,true,0,0,2)};
 $('reag').onclick=()=>{$('target').value='E2422X';set(-1,60,45,5,true,0,0,-.5,1)};
 $('inhib').onclick=()=>{$('target').value='E2422X';set(1,60,45,5,true,0,0,-.5,-.5,3)};
 $('dimer').onclick=()=>{$('target').value='E2422X';set(-1,60,45,5,false,0,0,-.5,-.5,0,4);$('hot').checked=false;run()};
-$('rep12').onclick=()=>{$('target').value='E2422X';set(1,60,45,7,false);$('rpt').value='2,2';run()};
+$('rep12').onclick=()=>{$('target').value='E2422X';set(1,60,45,12,false);$('rpt').value='2,2';run()};
+$('hrnr').onclick=()=>{$('target').value='S2554X';set(1,60,45);$('hm').value=0;$('hq').checked=true;run()};
 $('weak').onclick=()=>{$('target').value='E2422X';set(1,60,45,40,false)};
 $('wells').onclick=e=>{const b=e.target.closest('.w');if(b)$('info').textContent=desc(+b.dataset.i)};
 $('wells').onpointerover=e=>{const b=e.target.closest('.w');if(b)$('info').textContent=desc(+b.dataset.i)};
