@@ -1,6 +1,6 @@
 {
  "title": "HumanTwin parameter manifest",
- "engineVersion": "0.2.1",
+ "engineVersion": "0.3.0",
  "statusValues": {
   "sourced": "taken from a named public source; version details may still be missing",
   "assumed": "chosen by the authors without calibration to data"
@@ -173,7 +173,7 @@
    "status": "assumed",
    "basis": "probe sites inside each long product, confirmed by in-silico PCR on the GRCh38 reference; one signal per site",
    "location": "data.js OP, engine.js OPC / condition.offProbe",
-   "note": "offProbe: 1 gives the pre-0.2.0 rule. Long products with a 3-prime-end primer mismatch are not modelled. The duplication-specific S3296X product (2,177 bp) has no site information and gives no signal."
+   "note": "offProbe: 1 gives the pre-0.2.0 rule. Long products with a 3-prime-end primer mismatch are in table OP3 (condition.long3). The duplication-specific S3296X product (2,177 bp) has no site information and gives no signal."
   },
   {
    "id": "off_target_mismatch_decay",

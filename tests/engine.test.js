@@ -191,6 +191,33 @@ test('P0-1: by default long E2422X products add wild-type signal to variant well
   assert.equal(HT.trial(HT.condition('E2422X', { ext: 180 }), 7).p, 1); // nested is unaffected
 });
 
+test('long products with a 3-prime-end mismatch: the table equals the in-silico PCR on GRCh38', () => {
+  const pcr = require('../tools/insilico-pcr.js'), rows = pcr.long3(pcr.fasta('FLG_GRCh38.fa'));
+  assert.deepEqual(HT.data.OP3, rows);
+  // S2554X 3,099 bp: only the forward primer's last base differs; two perfect and one 1-mismatch paralogous probe site
+  assert.ok(HT.data.OP3.S2554X.some(z => z[0] === 3099 && z.slice(1, 6).join() === '0,1,0,0,1' && [0, 1].every((m, i) => z[6].filter(v => v === m).length === [2, 1][i])));
+  assert.equal(HT.data.OP3.K4022X.length, 0);
+  for (const t of T) for (const z of HT.data.OP3[t.id]) assert.ok(z[0] > t.len && z[0] <= pcr.MAXLEN && (z[2] || z[4]), `${t.id} ${z[0]}`);
+});
+
+test('long products with a 3-prime-end mismatch: off with the legacy rule, none at zero extension probability', () => {
+  assert.equal(HT.condition('S2554X').long3, true);
+  assert.equal(HT.condition('S2554X', { offProbe: 1 }).long3, false);
+  const run = (id, over, g = 2) => { const c = HT.condition(id, over); HT.seed(5); return Array.from({ length: 6 }, () => { const w = HT.well(g, c); return [w.F, w.H]; }); };
+  for (const id of ['3321delA', 'S2554X', 'E2422X', 'S3296X']) assert.deepEqual(run(id, { nest: false, s3: 0, ext: 180 }), run(id, { nest: false, s3: 0, ext: 180, long3: false }), id);
+  assert.deepEqual(run('S2554X', { s3: .5, ext: 180 }, 3), run('S2554X', { s3: .5, ext: 180, long3: false }, 3)); // no template, no product
+  assert.deepEqual(run('K4022X', { s3: .5, ext: 180 }), run('K4022X', { s3: .5, ext: 180, long3: false }));
+});
+
+test('long products with a 3-prime-end mismatch: wild-type signal in variant wells rises with extension time and probability', () => {
+  const H = (over, id = 'S2554X') => { const c = HT.condition(id, { nest: false, ...over }); HT.seed(21); let h = 0; for (let i = 0; i < 60; i++) h += HT.well(2, c).H[NC - 1]; return h / 60; };
+  const base = H({ s3: .5, ext: 180, long3: false });
+  assert.ok(H({ s3: .5, ext: 180 }) > base + .05);
+  assert.ok(H({ s3: .5, ext: 180 }) > H({ s3: .1, ext: 180 }));
+  assert.ok(Math.abs(H({ s3: .5, ext: 45 }) - H({ s3: .5, ext: 45, long3: false })) < .02, 'short extension blocks the 3,099 bp product');
+  for (const id of ['3321delA', 'E2422X']) assert.equal(HT.trial(HT.condition(id, { s3: .5, ext: 180 }), 7).p, 1, `${id} nested`);
+});
+
 test('P0-1: HRNR contributes probe signal according to its real probe mismatches, per channel', () => {
   for (const t of T) {
     const hv = HT.data.HR[t.id];

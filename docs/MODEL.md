@@ -1,4 +1,4 @@
-# HumanTwin model description (engine v0.2.1)
+# HumanTwin model description (engine v0.3.0)
 
 Status: unvalidated research model. All equations are phenomenological; parameters are listed with their basis in `parameters.json`. Symbols follow `src/engine.js`.
 
@@ -21,6 +21,7 @@ All products compete through one saturation term `k = CAP / (CAP + 3 S)`, `CAP =
 
 - Target: `N(c+1) = N(c) * (1 + E k)`.
 - Mis-primed products (paralogous units, HRNR, primer-site SNP alleles): growth as above plus an injection term `K * E^2 * i * k` in cycle `i`, where `K` is the genomic template count times the priming probability.
+- Longer products with a 3'-end primer mismatch (table `OP3`, since v0.3.0): the same injection rule, `n * q * e^2 * i * k`, with `q` the product of both priming probabilities, `e` the efficiency for the product length and `n` the genomic template (diluted by `CARRY` in nested runs). Products of equal length are summed.
 - Priming probability: `exp(-0.7 m s(T))` for `m` internal mismatches, times the 3-prime-end extension probability when the last base mismatches.
 - Nested PCR: a first round of `c1` cycles with outer primers, including first-round non-specific products, followed by a `CARRY = 1e-4` transfer.
 
@@ -48,6 +49,7 @@ Since v0.2.0 amplification competition and channel signal are separate. A produc
 | HRNR, real sequence | yes | `exp(-0.8 * p_wt)` | `exp(-0.8 * p_mut)` |
 | HRNR, hypothetical option | yes | 1 | 0 |
 | Long off-target product, sites known | yes | sum of `exp(-0.8 * mismatches)` over contained paralogous sites, plus the wild-type share if it spans the target | variant share if it spans the target |
+| Longer product with a 3'-end mismatch (`OP3`) | yes | sum of `exp(-0.8 * mismatches)` over contained paralogous sites, plus the wild-type share if it contains the target probe site | variant share if it contains the target probe site |
 | Long off-target product, sites unknown | yes | 0 | 0 |
 | Primer dimer | yes | 0 | 0 |
 
@@ -63,7 +65,7 @@ Probe sites in the long off-target products (`data.js` table `OP`). Each product
 | S3296X | 1,205 bp | unit 3620 (4 mismatches) | target (3296) | yes | 3620 (1) |
 | S3296X | 1,079 bp | non-homologous site in unit 3620 (5 mismatches) | target (3296) | yes | none |
 
-Consequence for E2422X: every copy of a long product carries the sample's allele once and two perfect wild-type sites, so a homozygous variant sample gains HEX signal when long extension lets these products amplify. This is why single-PCR accuracy falls at 135 s and above. Assumptions: one signal per probe site (probe not limiting), allele share taken from the genotype of the seeding template. Limits: longer products in which a primer has a 3'-end mismatch are not in the tables and not modelled (listed in `docs/REFERENCE_CHECK.md`; the S2554X 3,099 bp product is the main one); `offProbe: 1` reproduces the earlier rule (every off-target product adds wild-type signal 1).
+Consequence for E2422X: every copy of a long product carries the sample's allele once and two perfect wild-type sites, so a homozygous variant sample gains HEX signal when long extension lets these products amplify. Products with a 3'-end mismatch add to this. Together they lower single-PCR accuracy at 120 s and above. Assumptions: one signal per probe site (probe not limiting), allele share taken from the genotype of the seeding template. Limits: the yield of products with a 3'-end mismatch depends on the assumed extension probability and is not measured; the search stops at 4,000 bp and 5 mismatches per primer, and first-round nested products are not used as template for them; `offProbe: 1` reproduces the earlier rule (every off-target product adds wild-type signal 1).
 
 Channel sensitivity, baseline drift and optical cross-talk are treated symmetrically and are not calibrated.
 
@@ -90,7 +92,7 @@ Carrier probability under Hardy-Weinberg equilibrium: `p = min(1, (2q - q^2) * e
 
 | Item | Status |
 |---|---|
-| 1. Off-target and HRNR probe signal | Changed in v0.2.0; probe sites assigned for all listed products (confirmed on the GRCh38 reference); long products with a 3'-end mismatch are not modelled |
+| 1. Off-target and HRNR probe signal | Changed in v0.2.0; probe sites assigned for all listed products (confirmed on the GRCh38 reference); long products with a 3'-end mismatch added in v0.3.0 |
 | 2. Injection and competition | Property-tested; mass balance and consumption not modelled |
 | 3. Nested reagent contamination, double counting | Checked, no double counting found; documented and tested. Donor genotype distribution and lot correlation remain layout-based assumptions |
 | 4. Primer-site and probe-site SNPs | Components tested; fixed penalties remain assumptions needing literature or data |

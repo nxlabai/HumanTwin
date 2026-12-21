@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2026-12-22)
+
+- **Model change:** longer products in which a primer has a 3'-end mismatch are now modelled (`data.js` table `OP3`, 206 products up to 4,000 bp with up to 5 mismatches per primer: 3321delA 111, S2554X 33, E2422X 39, S3296X 23, K4022X none). They arise by the same injection rule as same-length products of other repeat units (3'-end extension probability times the internal-mismatch factor) and give probe signal from the probe sites they contain. The whole search result is used, not only the products with at most 2 mismatches listed in v0.2.1: for 3321delA those carry about a quarter of the total priming weight.
+- Simulated single-PCR accuracy (60 degC, 300 wells) falls at long extension times. E2422X with the default 5% probability: 70% at 120 s (was 100%) and 33% at 135 s (was 65%). 3321delA: 67% at 180 s with 30% probability (was 100%). S2554X: 66% at 180 s with 30% probability (was 100%). No change at 45 or 60 s for any target, for S3296X and K4022X, or for nested PCR at the tested conditions.
+- `long3: false` switches the products off. They are also off when `offProbe` is set, so `offProbe: 1, hrProbe: false` still reproduces the original model exactly.
+- The page no longer says that in-silico PCR gives no non-specific product for S2554X.
+- Added `.gitattributes` (LF line endings). With CRLF conversion on Windows the reference checksum test failed and `tools/insilico-pcr.js` stopped with an error.
+
 ## 0.2.1 (2026-12-22)
 
 - Checked the long off-target products against the GRCh38 reference (Ensembl) by in-silico PCR on two segments stored in `data/reference/`. E2422X: products of exactly 2,187 and 3,159 bp with no primer mismatch, containing the target probe site plus two perfect wild-type probe sites (and one 1-mismatch site in the 3,159 bp product). This confirms the table added in 0.2.0.
