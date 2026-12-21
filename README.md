@@ -1,41 +1,73 @@
-# FLG qPCR 시뮬레이터
+# HumanTwin: FLG qPCR genotyping simulator
 
-아토피피부염과 관련된 필라그린(FLG) 유전자 변이 5종의 TaqMan qPCR 유전자형 판정을 웹에서 모의 실험하는 페이지입니다.
+A sequence-informed stochastic simulation of TaqMan qPCR genotype calling for five loss-of-function variants in the repetitive filaggrin gene (FLG): K4022X (formerly K4671X), 3321delA, S2554X, E2422X and S3296X.
 
-**바로 사용하기:** https://nxlabai.github.io/HumanTwin/
+**Live page:** https://nxlabai.github.io/HumanTwin/ (interface in Korean) · 한국어 설명: [README.ko.md](README.ko.md)
 
-> 연구 및 교육용입니다. 화면의 결과는 가정한 모델로 계산한 모의 값이며 실측 데이터가 아닙니다. 진단이나 치료 판단에 사용할 수 없습니다.
+> **Research and education use only.** Every number on the page is a simulated value from a phenomenological model with assumed parameters. Nothing here has been calibrated or validated against measured qPCR data, and the primers and probes are in-silico candidates that have not been tested in the laboratory. Do not use the outputs for diagnosis or treatment decisions.
 
-## 표적 변이
+## What it models
 
-K4022X(이전 번호 K4671X), 3321delA, S2554X, E2422X, S3296X
+- Poisson sampling of template copies at low DNA input
+- Mis-priming on paralogous FLG repeat units, single versus nested PCR
+- Long non-specific products, the paralogous gene HRNR, primer dimers and hot start
+- Rare SNPs under primers and probes, FLG repeat-number alleles (10 to 12 repeats)
+- PCR inhibitors, sample dilution, BSA
+- Well-to-well splashes, carry-over product, reagent contamination, UNG
+- Two-channel (FAM variant, HEX wild type) endpoint calling by signal magnitude and angle
 
-## 조절할 수 있는 조건
+The model is a phenomenological mixture model, not a biochemical kinetic model. See [docs/MODEL.md](docs/MODEL.md) for the equations, the assumptions and the open issues, and [docs/parameters.json](docs/parameters.json) for the value, unit, basis and status of each parameter.
 
-- DNA 양, 어닐링 온도, 신장 시간, 프로브 교차반응
-- Nested 1차 PCR과 유사 반복 단위의 오증폭
-- 1차 신장 시간과 다른 길이의 비특이 산물
-- 결합 부위의 드문 SNP (gnomAD 동아시아인 자료)
-- FLG 반복 수(10~12회)
-- 유사 유전자 HRNR의 증폭 (실제 서열과 가상 조건)
-- 프라이머 다이머와 핫스타트
-- PCR 저해물질, 검체 희석, BSA
-- 웰 간 오염, 이전 실험 산물, 시약 오염, UNG
+## Repository layout
 
-## 실행 방법
+| Path | Content |
+|---|---|
+| `index.html` | User interface only |
+| `src/engine.js` | Simulation engine, no DOM dependency (browser global `HumanTwin`, or `require` in Node) |
+| `src/data.js` | Sequence, variant, SNP and in-silico PCR tables |
+| `tests/` | Regression, unit and property tests (`npm test`, Node 18 or later, no dependencies) |
+| `docs/MODEL.md` | Model description, limitations, status of the pre-submission corrections |
+| `docs/parameters.json` | Parameter manifest |
+| `tools/` | Script that regenerates the legacy regression fixture |
 
-설치가 필요 없습니다. `index.html`을 브라우저에서 열면 됩니다. 글꼴만 Google Fonts에서 불러오며, 인터넷이 없으면 기본 글꼴로 표시됩니다.
+## Run
 
-## 한계
+Open `index.html` in a browser, or serve the folder (`python3 -m http.server`). No build step. Fonts load from Google Fonts and fall back to system fonts offline.
 
-- 프라이머와 프로브는 컴퓨터로 설계한 후보이며 실험으로 검증하지 않았습니다. 헤어핀, 다이머, 비특이 산물을 확인한 결과는 페이지의 "프라이머 검토 결과"에 있습니다.
-- 저해물질 농도, 오염량, 다이머 생성량, 3' 끝 불일치 증폭 확률 등은 가정값입니다. 자세한 가정은 페이지 아래쪽에 있습니다.
-- HRNR을 제외한 다른 유전체 영역, 프로브와 프라이머의 결합, 멀티플렉스는 반영하지 않았습니다.
+Headless use:
 
-## 자료 출처
+```js
+const HT = require('./src/engine.js');
+const c = HT.condition('E2422X', { ng: 0.1, nest: false, s3: 0.15 });
+const plate = HT.plate(c, 7);                 // 96 wells, seed 7
+const summary = HT.trial(c, 7);               // 300 sample wells + 200 NTC, with exact 95% CIs
+const scan = HT.accuracyScan(c);              // simulated accuracy against DNA input
+const record = HT.plateRecord(plate, c, 7);   // inputs, seed, engine version, raw curves, calls, Cq
+```
 
-- 유전체 서열(FLG, HRNR): Ensembl (GRCh38)
-- 변이와 결합 부위 SNP의 빈도: gnomAD v4
-- 프라이머 검토: Primer3web, NCBI Primer-BLAST
-- 단백질 서열: UniProt P20930
-- 반복 수: Sandilands 등 2007, Brown 등 2012
+## Reproducibility
+
+The same engine version, inputs and seed give identical output. The page shows the engine version and seed, and exports a JSON record (inputs, seed, version, raw FAM/HEX curves, calls, simulated Cq) and a CSV of the curves. `tests/fixtures/legacy-golden.json` pins the numerical behaviour of the original single-file model; the test suite shows that the extracted engine reproduces it exactly when the v0.2.0 corrections are switched off.
+
+```
+npm test
+```
+
+The tests verify the software against its own model description (stage V0 of the validation plan). They are not evidence of agreement with experiments.
+
+## Limitations
+
+- No measured data, no calibration, no independent validation. Confidence intervals on the page describe Monte Carlo error only.
+- Efficiencies, mismatch penalties, cross-reactivity, noise, contamination and inhibition parameters are assumptions.
+- The "simulated accuracy against DNA input" panel is not an analytical limit of detection.
+- Repeat-number frequencies come from an Irish sample and must not be read as Korean or East Asian frequencies. Only 10 to 12 repeats with duplication of repeat 8 and/or 10 are modelled.
+- Data provenance is incomplete: transcript ID, accessions, database release numbers, extraction scripts and raw query files are not yet in the repository.
+- Other genomic regions besides HRNR, probe-primer interactions and multiplexing are not modelled.
+
+## Data sources
+
+Ensembl (GRCh38) for genomic sequence and in-silico PCR; gnomAD v4 (East Asian group) for variant and SNP frequencies; UniProt P20930 for the protein; Primer3web 4.1.0 and NCBI Primer-BLAST for primer checks; Sandilands et al. 2007 and Brown et al. 2012 for repeat-number alleles.
+
+## License
+
+No license has been chosen yet. Until one is added, the code and data are not licensed for reuse.

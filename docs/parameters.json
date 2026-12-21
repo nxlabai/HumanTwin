@@ -1,0 +1,368 @@
+{
+ "title": "HumanTwin parameter manifest",
+ "engineVersion": "0.2.0",
+ "statusValues": {
+  "sourced": "taken from a named public source; version details may still be missing",
+  "assumed": "chosen by the authors without calibration to data"
+ },
+ "validation": "No parameter has been calibrated or validated against measured qPCR data.",
+ "parameters": [
+  {
+   "id": "copies_per_ng",
+   "value": 303.03,
+   "unit": "haploid genome copies per ng",
+   "status": "sourced",
+   "basis": "3.3 pg per haploid human genome",
+   "location": "engine.js well(): n"
+  },
+  {
+   "id": "cycles",
+   "value": 40,
+   "unit": "cycles",
+   "status": "assumed",
+   "basis": "typical TaqMan run length",
+   "location": "PARAMS.NC"
+  },
+  {
+   "id": "saturation_scale",
+   "value": 100000000000.0,
+   "unit": "copies",
+   "status": "assumed",
+   "basis": "phenomenological plateau scale; competition term k = CAP/(CAP+3S)",
+   "location": "PARAMS.CAP",
+   "note": "Not derived from primer, probe or dNTP amounts; no mass balance."
+  },
+  {
+   "id": "max_efficiency",
+   "value": 0.98,
+   "unit": "fraction per cycle",
+   "status": "assumed",
+   "basis": "chosen upper bound",
+   "location": "well(): E"
+  },
+  {
+   "id": "efficiency_temperature_midpoint",
+   "value": 64,
+   "unit": "degC",
+   "status": "assumed",
+   "basis": "logistic loss of efficiency above the annealing optimum",
+   "location": "well(): E"
+  },
+  {
+   "id": "efficiency_well_sd",
+   "value": 0.01,
+   "unit": "relative SD",
+   "status": "assumed",
+   "basis": "well-to-well efficiency variation",
+   "location": "well(): E"
+  },
+  {
+   "id": "extension_rate",
+   "value": 20,
+   "unit": "nt per s",
+   "status": "assumed",
+   "basis": "slow-end polymerase rate; logistic width 200 nt",
+   "location": "reach()",
+   "note": "First-round enzyme uses 1.65x this rate (about 30 s per kb)."
+  },
+  {
+   "id": "first_round_efficiency",
+   "value": 0.95,
+   "unit": "fraction per cycle",
+   "status": "assumed",
+   "basis": "chosen",
+   "location": "well(): E1"
+  },
+  {
+   "id": "carry_fraction",
+   "value": 0.0001,
+   "unit": "fraction",
+   "status": "assumed",
+   "basis": "1:1,000 dilution, 1/10 volume into round 2",
+   "location": "PARAMS.CARRY"
+  },
+  {
+   "id": "internal_mismatch_priming",
+   "value": 0.7,
+   "unit": "exp decay per mismatch at 60 degC",
+   "status": "assumed",
+   "basis": "about half priming per internal mismatch; temperature scaling (T-60)/8",
+   "location": "prime()",
+   "note": "Plan item P0-4: replace uniform penalty with position- and context-dependent values (cf. Stadhouders et al. 2010) with uncertainty."
+  },
+  {
+   "id": "three_prime_mismatch_extension",
+   "value": 0.05,
+   "unit": "probability at 60 degC",
+   "status": "assumed",
+   "basis": "user-adjustable; real values depend on enzyme and base pair",
+   "location": "condition.s3",
+   "range": [
+    0,
+    0.5
+   ]
+  },
+  {
+   "id": "snp_near_3prime_priming",
+   "value": "exp(-0.7*2.7) = 0.15",
+   "unit": "probability",
+   "status": "assumed",
+   "basis": "SNP 1-4 nt from the 3-prime end",
+   "location": "well(): th"
+  },
+  {
+   "id": "snp_far_priming",
+   "value": "exp(-0.7) = 0.50",
+   "unit": "probability",
+   "status": "assumed",
+   "basis": "SNP 5 or more nt from the 3-prime end",
+   "location": "well(): th"
+  },
+  {
+   "id": "snp_indel_priming",
+   "value": 0.05,
+   "unit": "probability",
+   "status": "assumed",
+   "basis": "insertion or deletion in a primer site",
+   "location": "well(): th"
+  },
+  {
+   "id": "probe_snp_signal",
+   "value": 0.1,
+   "unit": "relative signal",
+   "status": "assumed",
+   "basis": "SNP under the probe",
+   "location": "PARAMS.PROBE_SNP_SIGNAL"
+  },
+  {
+   "id": "probe_mismatch_decay",
+   "value": 0.8,
+   "unit": "exp decay per mismatch",
+   "status": "assumed",
+   "basis": "probe binding to paralogous units and HRNR",
+   "location": "PARAMS.PROBE_MM_DECAY"
+  },
+  {
+   "id": "probe_binding_midpoint",
+   "value": 66,
+   "unit": "degC",
+   "status": "assumed",
+   "basis": "logistic loss of probe binding with temperature",
+   "location": "well(): pb"
+  },
+  {
+   "id": "probe_cross_reactivity",
+   "value": {
+    "default": 0.06,
+    "3321delA": 0.18
+   },
+   "unit": "fraction at 60 degC",
+   "status": "assumed",
+   "basis": "arbitrary; larger for the single-base deletion; exp(-0.25 per degC) above 60",
+   "location": "data.js T[].x",
+   "range": [
+    0,
+    0.5
+   ],
+   "note": "Must not be used as evidence for ranking targets."
+  },
+  {
+   "id": "off_target_probe_signal",
+   "value": "per product: contained probe sites (table OP); 0 where unknown",
+   "unit": "signal per copy relative to target",
+   "status": "assumed",
+   "basis": "probe sites inside each long product derived from the repeat-unit table; one signal per site",
+   "location": "data.js OP, engine.js OPC / condition.offProbe",
+   "note": "E2422X and 3321delA assigned; S3296X products unassigned (0). offProbe: 1 gives the pre-0.2.0 rule. Not re-aligned to the reference genome."
+  },
+  {
+   "id": "off_target_mismatch_decay",
+   "value": 0.35,
+   "unit": "exp decay per mismatch at 60 degC",
+   "status": "assumed",
+   "basis": "chosen",
+   "location": "well(): off"
+  },
+  {
+   "id": "gain_sd",
+   "value": 0.03,
+   "unit": "relative SD",
+   "status": "assumed",
+   "basis": "well-to-well optical gain",
+   "location": "well(): gain"
+  },
+  {
+   "id": "noise_sd",
+   "value": 0.006,
+   "unit": "fluorescence units",
+   "status": "assumed",
+   "basis": "additive per-cycle noise, clipped at 0",
+   "location": "PARAMS.NOISE_SD"
+  },
+  {
+   "id": "call_thresholds",
+   "value": {
+    "no_call_below": 0.15,
+    "wt_below_deg": 25,
+    "mut_above_deg": 65
+   },
+   "unit": "signal magnitude; angle",
+   "status": "assumed",
+   "basis": "fixed heuristic",
+   "location": "PARAMS.CALL_*",
+   "note": "To be tuned on calibration data, frozen, then evaluated on independent data."
+  },
+  {
+   "id": "cq_threshold",
+   "value": 0.03,
+   "unit": "fluorescence units",
+   "status": "assumed",
+   "basis": "fixed threshold after baseline subtraction (median of cycles 3-10)",
+   "location": "PARAMS.CQ_THRESHOLD",
+   "note": "Simulated Cq only; threshold is an explicit argument of cq()."
+  },
+  {
+   "id": "inhibition",
+   "value": "1/(1+I^2); lognormal SD 0.6",
+   "unit": "dimensionless",
+   "status": "assumed",
+   "basis": "concentration 1 halves efficiency",
+   "location": "well(): sup"
+  },
+  {
+   "id": "bsa_fold",
+   "value": 5,
+   "unit": "fold",
+   "status": "assumed",
+   "basis": "reduction of effective inhibitor",
+   "location": "PARAMS.BSA"
+  },
+  {
+   "id": "ung_residual",
+   "value": 0.001,
+   "unit": "fraction",
+   "status": "assumed",
+   "basis": "carry-over product surviving UNG",
+   "location": "PARAMS.UNG"
+  },
+  {
+   "id": "carryover_wt_fraction",
+   "value": "6/11",
+   "unit": "fraction",
+   "status": "assumed",
+   "basis": "WT:variant mix of earlier product from the plate layout",
+   "location": "well(): prev"
+  },
+  {
+   "id": "splash_donor_genotypes",
+   "value": "4:4:3 WT:Het:Mut",
+   "unit": "ratio",
+   "status": "assumed",
+   "basis": "plate layout",
+   "location": "PARAMS.DONOR",
+   "note": "Layout-dependent; the repeated-trial routine uses equal genotype counts."
+  },
+  {
+   "id": "hot_start_fold",
+   "value": 1000,
+   "unit": "fold",
+   "status": "assumed",
+   "basis": "reduction of initial dimers",
+   "location": "PARAMS.HOT"
+  },
+  {
+   "id": "dimer_efficiency",
+   "value": 0.9,
+   "unit": "fraction per cycle",
+   "status": "assumed",
+   "basis": "chosen",
+   "location": "well(): pd"
+  },
+  {
+   "id": "dimer_energy",
+   "value": "nearest-neighbour table",
+   "unit": "kcal/mol",
+   "status": "sourced",
+   "basis": "SantaLucia 1998, 37 degC, 1 M NaCl; contiguous 3-prime matches only",
+   "location": "duplex(), DM()"
+  },
+  {
+   "id": "mismatch_tm_penalty",
+   "value": 5,
+   "unit": "degC per mismatch",
+   "status": "assumed",
+   "basis": "HRNR primer binding; perfect-match Tm 62 degC",
+   "location": "bind()"
+  },
+  {
+   "id": "repeat_allele_frequency",
+   "value": {
+    "10": 0.339,
+    "11": 0.515,
+    "12": 0.146
+   },
+   "unit": "allele frequency",
+   "status": "sourced",
+   "basis": "Brown et al. 2012, Irish sample",
+   "location": "PARAMS.IRE",
+   "note": "Not Korean or East Asian. Model covers 10-12 repeats with duplication of repeat 8 and/or 10 only; long-read studies report wider structural diversity."
+  },
+  {
+   "id": "variant_allele_frequency",
+   "value": "per target",
+   "unit": "allele frequency",
+   "status": "sourced",
+   "basis": "gnomAD v4, East Asian group (release and AC/AN not recorded in the repository)",
+   "location": "data.js T[].q"
+  },
+  {
+   "id": "primer_probe_site_snps",
+   "value": "per target",
+   "unit": "allele frequency %",
+   "status": "sourced",
+   "basis": "gnomAD v4, East Asian group (release, AC/AN, coverage not recorded)",
+   "location": "data.js SN"
+  },
+  {
+   "id": "sequences_and_coordinates",
+   "value": "per target",
+   "unit": "GRCh38",
+   "status": "sourced",
+   "basis": "Ensembl (release, transcript ID and accession not recorded); UniProt P20930",
+   "location": "data.js T, VS, RU, NE, HR, LP",
+   "note": "Extraction scripts, raw files and review log are not in the repository."
+  },
+  {
+   "id": "trial_size",
+   "value": {
+    "positives": 300,
+    "ntc": 200
+   },
+   "unit": "simulated wells",
+   "status": "assumed",
+   "basis": "Monte Carlo sample; exact binomial CI reported",
+   "location": "trial()"
+  },
+  {
+   "id": "accuracy_scan",
+   "value": {
+    "grid_ng": [
+     0.01,
+     0.03,
+     0.1,
+     0.3,
+     1,
+     3,
+     10
+    ],
+    "wells_per_genotype": 200,
+    "seed": 99
+   },
+   "unit": "simulated wells",
+   "status": "assumed",
+   "basis": "arbitrary grid",
+   "location": "accuracyScan()",
+   "note": "Simulated classification accuracy, not an analytical LoD."
+  }
+ ]
+}

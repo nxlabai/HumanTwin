@@ -1,0 +1,12 @@
+{
+  "name": "humantwin",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Sequence-informed stochastic simulation of TaqMan qPCR genotype calling for FLG variants (research and education use only)",
+  "scripts": {
+    "test": "node --test tests/engine.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
