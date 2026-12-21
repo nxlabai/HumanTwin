@@ -150,6 +150,38 @@ test('reference check: in-silico PCR on GRCh38 segments reproduces the long prod
   for (const [r, id] of [[e, 'E2422X'], [s, 'S3296X']]) for (const [len, z] of Object.entries(HT.data.OP[id])) assert.equal(best(r, len).probes.length, z.units.length + z.target, `${id} ${len}`);
 });
 
+test('reference check (full region): amplicons, recorded products and probe-site table agree with GRCh38', () => {
+  const pcr = require('../tools/insilico-pcr.js'), fs = require('fs'), path = require('path');
+  const ref = pcr.fasta('FLG_GRCh38.fa'), man = require('../data/reference/MANIFEST.json'), r = pcr.check(ref);
+  assert.equal(ref.start, 152300000); assert.equal(ref.seq.length, man.files['FLG_GRCh38.fa'].length);
+  assert.equal(require('crypto').createHash('sha256').update(ref.seq).digest('hex'), man.files['FLG_GRCh38.fa'].sha256_sequence);
+  for (const t of T) {
+    const z = r[t.id];
+    assert.equal(z.perfectAmplicons, 1, `${t.id}: exactly one perfect amplicon`);
+    assert.equal(z.amplicon.variant, t.pos, `${t.id}: variant coordinate`);
+    assert.equal(z.amplicon.probeOffset, t.p, `${t.id}: probe offset`);
+    // the recorded off-target list is exactly the set of longer products without a 3'-end mismatch
+    const clean = z.products.filter(p => !p.end3).map(p => [p.len, p.sum]);
+    assert.deepEqual(clean, t.off, `${t.id}: products without a 3'-end mismatch`);
+    // probe-site table: every listed product spans the target, and its paralogous sites match
+    for (const p of z.products.filter(p => !p.end3)) {
+      const op = HT.data.OP[t.id][p.len], rows = HT.data.RU[t.id].rows, mmP = aa => { const q = rows.find(x => x.aa === aa).P; let m = 0; for (let i = 0; i < q.length; i++) m += q[i] !== t.wt[i]; return m; };
+      assert.ok(op && p.spansTarget, `${t.id} ${p.len}`);
+      assert.equal(p.probeSites.filter(s => s.target && s.mm === 0).length, 1);
+      assert.deepEqual(p.probeSites.filter(s => !s.target && s.mm <= 1).map(s => s.mm).sort(), op.units.map(mmP).filter(m => m <= 1).sort(), `${t.id} ${p.len}: paralogous probe sites`);
+    }
+  }
+  // the hand-copied segments used in v0.2.1 are exact substrings of the downloaded reference
+  for (const [f, start] of [['E2422X_offtarget_segment.fa', 152307508], ['S3296X_offtarget_segment.fa', 152303859]]) {
+    const seg = fs.readFileSync(path.join(__dirname, '..', 'data', 'reference', f), 'utf8').split('\n').filter(l => l && l[0] !== '>').join('');
+    assert.equal(ref.seq.indexOf(seg), start - ref.start, f);
+  }
+  // metadata recorded with the download
+  const g = require('../data/reference/FLG_gene.json'), c = g.transcripts.find(x => x.is_canonical);
+  assert.equal(g.strand, -1); assert.equal(c.protein.length, 4061);
+  assert.deepEqual(c.exons.map(e => [e.end, e.start]), [[152325239, 152325189], [152315477, 152315319], [152314747, 152302165]]);
+});
+
 test('P0-1: by default long E2422X products add wild-type signal to variant wells and report the target allele', () => {
   const run = (g, over, ch) => { const c = HT.condition('E2422X', { nest: false, ext: 180, ...over }); HT.seed(21); let v = 0; for (let i = 0; i < 100; i++) v += HT.well(g, c)[ch][NC - 1]; return v / 100; };
   assert.ok(run(2, {}, 'H') > run(2, { offProbe: 0 }, 'H') + .2, 'HEX in Mut wells rises with the contained wild-type sites');

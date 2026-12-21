@@ -1,12 +1,19 @@
-# Reference segments
+# Reference data
 
-Two segments of the GRCh38 reference (chromosome 1, forward strand, FLG exon 3) used to check the long off-target products against the genome. They were read from the Ensembl REST API (`sequence/region/human/1:152300000..152327500:1`, GRCh38) on 2026-12-22.
+Downloaded from the Ensembl REST API by `tools/fetch-reference.js`, run on GitHub Actions (`.github/workflows/fetch-reference.yml`). `MANIFEST.json` records the URLs, time, release and SHA-256 of each sequence.
 
-| File | Content | Length |
-|---|---|---|
-| `E2422X_offtarget_segment.fa` | starts at the E2422X forward primer site, ends 10 bp after the reverse primer site of repeat unit 1449 | 3,169 bp |
-| `S3296X_offtarget_segment.fa` | 1,067 bp before the S3296X forward primer site to 1,219 bp after it | 2,286 bp |
+| Item | Value |
+|---|---|
+| Source | Ensembl release 116 (REST 15.12), fetched 2026-12-21 |
+| Assembly | GRCh38.p14 (GCA_000001405.29) |
+| FLG gene | ENSG00000143631.11, chr1:152302165-152325239, reverse strand |
+| Canonical transcript | ENST00000368799.2; protein ENSP00000357789.1, 4061 aa |
 
-How they were obtained: the sequence was displayed in a browser and the two segments were copied from it, not downloaded as a file. The copy is checked by `npm test`: in-silico PCR on the segments reproduces every recorded product length and primer mismatch count exactly, which a copying error at a primer or probe site, or any inserted or missing base between them, would break. Exact genomic start coordinates were not recorded, and the Ensembl release number was not captured.
+| File | Content |
+|---|---|
+| `FLG_GRCh38.fa` | chr1:152300000-152327500, forward strand (27,501 bp) |
+| `HRNR_GRCh38.fa` | chr1:152212076-152224193, forward strand (12,118 bp) |
+| `FLG_gene.json`, `HRNR_gene.json` | gene, transcript, exon and protein identifiers with versions |
+| `E2422X_offtarget_segment.fa`, `S3296X_offtarget_segment.fa` | two segments copied by hand for v0.2.1 before the download existed; `npm test` shows they are exact substrings of `FLG_GRCh38.fa` (chr1:152307508-152310676 and chr1:152303859-152306144) |
 
-Limits: these are windows around the targets, not the full 23.5 kb region, so they confirm the recorded products but cannot show that no other product exists. A complete, byte-exact download with release metadata is still an open provenance item.
+The check itself is `tools/insilico-pcr.js`; results and open points are in `docs/REFERENCE_CHECK.md`.

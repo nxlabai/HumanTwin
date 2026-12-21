@@ -171,9 +171,9 @@
    "value": "per product: contained probe sites (table OP)",
    "unit": "signal per copy relative to target",
    "status": "assumed",
-   "basis": "probe sites inside each long product; E2422X and S3296X confirmed by in-silico PCR on GRCh38 segments, 3321delA derived from the repeat-unit table; one signal per site",
+   "basis": "probe sites inside each long product, confirmed by in-silico PCR on the GRCh38 reference; one signal per site",
    "location": "data.js OP, engine.js OPC / condition.offProbe",
-   "note": "offProbe: 1 gives the pre-0.2.0 rule. The duplication-specific S3296X product (2,177 bp) has no site information and gives no signal."
+   "note": "offProbe: 1 gives the pre-0.2.0 rule. Long products with a 3-prime-end primer mismatch are not modelled. The duplication-specific S3296X product (2,177 bp) has no site information and gives no signal."
   },
   {
    "id": "off_target_mismatch_decay",
@@ -328,9 +328,9 @@
    "value": "per target",
    "unit": "GRCh38",
    "status": "sourced",
-   "basis": "Ensembl (release, transcript ID and accession not recorded); UniProt P20930",
+   "basis": "Ensembl release 116, GRCh38.p14, ENSG00000143631.11 / ENST00000368799.2 / ENSP00000357789.1 (data/reference/); UniProt P20930",
    "location": "data.js T, VS, RU, NE, HR, LP",
-   "note": "Extraction scripts, raw files and review log are not in the repository."
+   "note": "Amplicons, variant coordinates, probe offsets and off-target lists checked against the reference (docs/REFERENCE_CHECK.md). Original extraction scripts are not in the repository; HRNR, LP, RU and SN are not fully re-derived."
   },
   {
    "id": "trial_size",

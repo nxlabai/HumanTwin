@@ -5,10 +5,11 @@
 //   - Variant and primer/probe-site SNP frequencies: gnomAD v4, East Asian group
 //   - Protein sequence and repeat motifs: UniProt P20930
 //   - Repeat-number alleles: Sandilands et al. 2007; Brown et al. 2012 (Irish sample)
-// NOT yet recorded (open items before submission): reference transcript ID and version,
-// sequence accessions, Ensembl/gnomAD release numbers, strand per coordinate, raw query
-// files and the review log. Do not treat these tables as a reproducible extraction until
-// those are added.
+// Checked against Ensembl release 116 (GRCh38.p14, ENSG00000143631.11, ENST00000368799.2;
+// files in data/reference/, results in docs/REFERENCE_CHECK.md): target amplicons, variant
+// coordinates, probe offsets, the off-target lists and the probe-site table OP.
+// NOT yet recorded: the original extraction scripts and query files, gnomAD release with
+// AC/AN, and the review log. HRNR, LP, RU and SN are not fully re-derived.
 //
 // T   targets: primers F/R, probes wt/mut, GRCh38 position, allele frequency q, default
 //     probe cross-reactivity x (assumed), in-silico off-target products off=[length, mismatches]
@@ -40,8 +41,8 @@ const LP={"3321delA":[[653,3,0,0,0,1,[]],[2726,2,1,0,0,1,[0,1]],[1754,3,1,0,0,1,
 //     sample's allele), units = paralogous repeat units (RU row `aa`) whose probe site lies
 //     inside the product. Derived from the RU table: each product is explained uniquely by a
 //     primer pair F@unit a / R@unit b with length = amplicon length + 3 * (aa_a - aa_b) and the
-//     recorded mismatch sum. Confirmed for E2422X and S3296X by in-silico PCR on GRCh38
-//     segments (data/reference/, checked in tests); 3321delA rests on the RU table only.
+//     recorded mismatch sum. Confirmed for all three targets by in-silico PCR on the
+//     downloaded GRCh38 reference (data/reference/, checked in tests).
 //     S3296X 1,079 bp starts at a non-homologous site (5 mismatches) inside unit 3620, after
 //     that unit's probe site, so it contains the target probe site only.
 const OP={"E2422X":{"2187":{"target":1,"F":2422,"R":1773,"units":[2098,1773]},"3159":{"target":1,"F":2422,"R":1449,"units":[2098,1773,1449]}},"3321delA":{"1082":{"target":1,"F":1431,"R":1107,"units":[1431]},"2054":{"target":1,"F":1755,"R":1107,"units":[1755,1431]},"3029":{"target":1,"F":2080,"R":1107,"units":[2080,1755,1431]}},"S3296X":{"1205":{"target":1,"F":3620,"R":3296,"units":[3620]},"1079":{"target":1,"F":null,"R":3296,"units":[]}}};
