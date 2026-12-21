@@ -28,7 +28,9 @@ The model is a phenomenological mixture model, not a biochemical kinetic model. 
 | `tests/` | Regression, unit and property tests (`npm test`, Node 18 or later, no dependencies) |
 | `docs/MODEL.md` | Model description, limitations, status of the pre-submission corrections |
 | `docs/parameters.json` | Parameter manifest |
-| `tools/` | Script that regenerates the legacy regression fixture |
+| `data/reference/` | GRCh38 reference sequences and identifiers downloaded from Ensembl, with manifest |
+| `docs/REFERENCE_CHECK.md` | Result of checking the tables against the reference |
+| `tools/` | Reference download, in-silico PCR check, legacy regression fixture |
 
 ## Run
 
@@ -61,7 +63,8 @@ The tests verify the software against its own model description (stage V0 of the
 - Efficiencies, mismatch penalties, cross-reactivity, noise, contamination and inhibition parameters are assumptions.
 - The "simulated accuracy against DNA input" panel is not an analytical limit of detection.
 - Repeat-number frequencies come from an Irish sample and must not be read as Korean or East Asian frequencies. Only 10 to 12 repeats with duplication of repeat 8 and/or 10 are modelled.
-- Data provenance is incomplete: transcript ID, accessions, database release numbers, extraction scripts and raw query files are not yet in the repository.
+- Data provenance is partial: the GRCh38 reference (Ensembl release 116) with transcript and protein identifiers is in `data/reference/` and the amplicons and off-target products are checked against it (`docs/REFERENCE_CHECK.md`). The original extraction scripts, the gnomAD release with allele counts and the HRNR search are not reproduced.
+- Long non-specific products in which a primer has a 3'-end mismatch are not modelled.
 - Other genomic regions besides HRNR, probe-primer interactions and multiplexing are not modelled.
 
 ## Data sources

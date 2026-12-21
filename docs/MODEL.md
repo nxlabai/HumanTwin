@@ -1,4 +1,4 @@
-# HumanTwin model description (engine v0.2.0)
+# HumanTwin model description (engine v0.2.1)
 
 Status: unvalidated research model. All equations are phenomenological; parameters are listed with their basis in `parameters.json`. Symbols follow `src/engine.js`.
 
@@ -51,7 +51,7 @@ Since v0.2.0 amplification competition and channel signal are separate. A produc
 | Long off-target product, sites unknown | yes | 0 | 0 |
 | Primer dimer | yes | 0 | 0 |
 
-Probe sites in the long off-target products (`data.js` table `OP`). Each product is explained uniquely by one primer pair in the repeat-unit table: length = amplicon length + 3 x (unit position of F - unit position of R), with the recorded mismatch sum. A test checks this arithmetic.
+Probe sites in the long off-target products (`data.js` table `OP`). Each product is explained by one primer pair: for homologous sites, length = amplicon length + 3 x (unit position of F - unit position of R), with the recorded mismatch sum. All rows are confirmed by in-silico PCR on the downloaded GRCh38 reference (`data/reference/`, Ensembl release 116): product lengths, primer mismatch counts and probe-site positions match exactly (`docs/REFERENCE_CHECK.md`, tested).
 
 | Target | Product | F site | R site | Spans target | Paralogous probe sites inside (probe mismatches) |
 |---|---|---|---|---|---|
@@ -60,9 +60,10 @@ Probe sites in the long off-target products (`data.js` table `OP`). Each product
 | 3321delA | 1,082 bp | unit 1431 | target (1107) | yes | 1431 (4) |
 | 3321delA | 2,054 bp | unit 1755 | target (1107) | yes | 1755 (4), 1431 (4) |
 | 3321delA | 3,029 bp | unit 2080 | target (1107) | yes | 2080 (4), 1755 (4), 1431 (4) |
-| S3296X | 1,079 and 1,205 bp | not uniquely assignable | | unknown | unknown, signal set to 0 |
+| S3296X | 1,205 bp | unit 3620 (4 mismatches) | target (3296) | yes | 3620 (1) |
+| S3296X | 1,079 bp | non-homologous site in unit 3620 (5 mismatches) | target (3296) | yes | none |
 
-Consequence for E2422X: every copy of a long product carries the sample's allele once and two perfect wild-type sites, so a homozygous variant sample gains HEX signal when long extension lets these products amplify. This is why single-PCR accuracy falls at 135 s and above. Assumptions: one signal per probe site (probe not limiting), allele share taken from the genotype of the seeding template. Limits: derived from the repeat-unit table, not re-aligned to the reference genome; `offProbe: 1` reproduces the earlier rule (every off-target product adds wild-type signal 1).
+Consequence for E2422X: every copy of a long product carries the sample's allele once and two perfect wild-type sites, so a homozygous variant sample gains HEX signal when long extension lets these products amplify. This is why single-PCR accuracy falls at 135 s and above. Assumptions: one signal per probe site (probe not limiting), allele share taken from the genotype of the seeding template. Limits: longer products in which a primer has a 3'-end mismatch are not in the tables and not modelled (listed in `docs/REFERENCE_CHECK.md`; the S2554X 3,099 bp product is the main one); `offProbe: 1` reproduces the earlier rule (every off-target product adds wild-type signal 1).
 
 Channel sensitivity, baseline drift and optical cross-talk are treated symmetrically and are not calibrated.
 
@@ -89,7 +90,7 @@ Carrier probability under Hardy-Weinberg equilibrium: `p = min(1, (2q - q^2) * e
 
 | Item | Status |
 |---|---|
-| 1. Off-target and HRNR probe signal | Changed in v0.2.0; probe sites assigned for E2422X and 3321delA, S3296X products open |
+| 1. Off-target and HRNR probe signal | Changed in v0.2.0; probe sites assigned for all listed products (confirmed on the GRCh38 reference); long products with a 3'-end mismatch are not modelled |
 | 2. Injection and competition | Property-tested; mass balance and consumption not modelled |
 | 3. Nested reagent contamination, double counting | Checked, no double counting found; documented and tested. Donor genotype distribution and lot correlation remain layout-based assumptions |
 | 4. Primer-site and probe-site SNPs | Components tested; fixed penalties remain assumptions needing literature or data |

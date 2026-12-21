@@ -1,0 +1,48 @@
+{
+ "id": "ENSG00000143631",
+ "version": 11,
+ "display_name": "FLG",
+ "seq_region_name": "1",
+ "start": 152302165,
+ "end": 152325239,
+ "strand": -1,
+ "assembly_name": "GRCh38",
+ "canonical_transcript": "ENST00000368799.2",
+ "transcripts": [
+  {
+   "id": "ENST00000368799",
+   "version": 2,
+   "is_canonical": 1,
+   "biotype": "protein_coding",
+   "start": 152302165,
+   "end": 152325239,
+   "protein": {
+    "id": "ENSP00000357789",
+    "version": 1,
+    "length": 4061,
+    "start": 152302700,
+    "end": 152315456
+   },
+   "exons": [
+    {
+     "id": "ENSE00001687643",
+     "version": 2,
+     "start": 152325189,
+     "end": 152325239
+    },
+    {
+     "id": "ENSE00000960656",
+     "version": 2,
+     "start": 152315319,
+     "end": 152315477
+    },
+    {
+     "id": "ENSE00001447981",
+     "version": 2,
+     "start": 152302165,
+     "end": 152314747
+    }
+   ]
+  }
+ ]
+}

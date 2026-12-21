@@ -1,0 +1,44 @@
+{
+ "fetchedAt": "2026-12-21T17:24:31.692Z",
+ "source": "https://rest.ensembl.org",
+ "assembly": "GRCh38",
+ "files": {
+  "FLG_GRCh38.fa": {
+   "url": "https://rest.ensembl.org/sequence/region/human/1:152300000..152327500:1?coord_system_version=GRCh38",
+   "id": "chromosome:GRCh38:1:152300000:152327500:1",
+   "length": 27501,
+   "sha256_sequence": "699fa3926e514ea5c38c9078256c1f5917cf2d8be55df6d71bfc7e5f935a4c7e"
+  },
+  "HRNR_GRCh38.fa": {
+   "url": "https://rest.ensembl.org/sequence/region/human/1:152212076..152224193:1?coord_system_version=GRCh38",
+   "id": "chromosome:GRCh38:1:152212076:152224193:1",
+   "length": 12118,
+   "sha256_sequence": "6cdf9d5a9c2249ccc8531969cb6037062778bcb0b61070253d2cd89e5999f58b"
+  },
+  "FLG_gene.json": {
+   "url": "https://rest.ensembl.org/lookup/symbol/homo_sapiens/FLG?expand=1"
+  },
+  "HRNR_gene.json": {
+   "url": "https://rest.ensembl.org/lookup/symbol/homo_sapiens/HRNR?expand=1"
+  }
+ },
+ "ensembl": {
+  "data": {
+   "releases": [
+    116
+   ]
+  },
+  "software": {
+   "release": 116
+  },
+  "rest": {
+   "release": "15.12"
+  }
+ },
+ "assemblyInfo": {
+  "assembly_name": "GRCh38.p14",
+  "assembly_accession": "GCA_000001405.29",
+  "assembly_date": "2013-12",
+  "genebuild_last_geneset_update": "2025-11"
+ }
+}
