@@ -28,6 +28,7 @@ The model is a phenomenological mixture model, not a biochemical kinetic model. 
 | `tests/` | Regression, unit and property tests (`npm test`, Node 18 or later, no dependencies) |
 | `docs/MODEL.md` | Model description, limitations, status of the pre-submission corrections |
 | `docs/parameters.json` | Parameter manifest |
+| `data/reference/` | GRCh38 segments used to check the long off-target products |
 | `tools/` | Script that regenerates the legacy regression fixture |
 
 ## Run

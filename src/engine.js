@@ -13,7 +13,7 @@
   root.HumanTwin = E;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (D) {
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const { T, RU, NE, RX, HR, SN, LP, OP } = D;
 
 // ---------------------------------------------------------------- parameters

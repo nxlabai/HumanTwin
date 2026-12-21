@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (2026-12-22)
+
+- Checked the long off-target products against the GRCh38 reference (Ensembl) by in-silico PCR on two segments stored in `data/reference/`. E2422X: products of exactly 2,187 and 3,159 bp with no primer mismatch, containing the target probe site plus two perfect wild-type probe sites (and one 1-mismatch site in the 3,159 bp product). This confirms the table added in 0.2.0.
+- **Model change:** the two S3296X products are now assigned. Both end at the target reverse primer and span the target: 1,205 bp starts at the unit-3620 site (4 mismatches) and contains that unit's probe site (1 mismatch); 1,079 bp starts at a non-homologous site (5 mismatches) and contains the target probe site only. They now give signal accordingly (previously none). No change in simulated accuracy at the tested conditions.
+- Added tests that rerun the in-silico PCR on the reference segments.
+- Still open: full-region, byte-exact reference download with release metadata; reference check for the 3321delA products.
+
 ## 0.2.0 (2026-12-21)
 
 Pre-submission (P0) work from the research plan. Simulation results change in the places marked **model change**.
@@ -27,5 +34,5 @@ Pre-submission (P0) work from the research plan. Simulation results change in th
 ### Not done
 - Calibration or validation against measured data; uncertainty of parameters.
 - Phased haplotype input for repeat structures beyond 10 to 12 repeats (P0-5 is documented as a scope limit only).
-- Re-alignment of the long off-target products against the reference genome (the probe-site table is derived from the repeat-unit table), and assignment of the two S3296X products.
+- Re-alignment of the long off-target products against the reference genome (done for E2422X and S3296X in 0.2.1).
 - Full data provenance (transcript, accessions, releases, raw files), English interface, license.

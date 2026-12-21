@@ -40,9 +40,11 @@ const LP={"3321delA":[[653,3,0,0,0,1,[]],[2726,2,1,0,0,1,[0,1]],[1754,3,1,0,0,1,
 //     sample's allele), units = paralogous repeat units (RU row `aa`) whose probe site lies
 //     inside the product. Derived from the RU table: each product is explained uniquely by a
 //     primer pair F@unit a / R@unit b with length = amplicon length + 3 * (aa_a - aa_b) and the
-//     recorded mismatch sum (checked in tests). Not re-aligned against the reference genome.
-//     S3296X products (1,079 and 1,205 bp) are not uniquely explained and are left out.
-const OP={"E2422X":{"2187":{"target":1,"F":2422,"R":1773,"units":[2098,1773]},"3159":{"target":1,"F":2422,"R":1449,"units":[2098,1773,1449]}},"3321delA":{"1082":{"target":1,"F":1431,"R":1107,"units":[1431]},"2054":{"target":1,"F":1755,"R":1107,"units":[1755,1431]},"3029":{"target":1,"F":2080,"R":1107,"units":[2080,1755,1431]}}};
+//     recorded mismatch sum. Confirmed for E2422X and S3296X by in-silico PCR on GRCh38
+//     segments (data/reference/, checked in tests); 3321delA rests on the RU table only.
+//     S3296X 1,079 bp starts at a non-homologous site (5 mismatches) inside unit 3620, after
+//     that unit's probe site, so it contains the target probe site only.
+const OP={"E2422X":{"2187":{"target":1,"F":2422,"R":1773,"units":[2098,1773]},"3159":{"target":1,"F":2422,"R":1449,"units":[2098,1773,1449]}},"3321delA":{"1082":{"target":1,"F":1431,"R":1107,"units":[1431]},"2054":{"target":1,"F":1755,"R":1107,"units":[1755,1431]},"3029":{"target":1,"F":2080,"R":1107,"units":[2080,1755,1431]}},"S3296X":{"1205":{"target":1,"F":3620,"R":3296,"units":[3620]},"1079":{"target":1,"F":null,"R":3296,"units":[]}}};
 const D={T,VS,RU,NE,HIS,RP,AA,RX,HR,SN,SK,LP,OP};
 if(typeof module==='object'&&module.exports)module.exports=D;
 root.HumanTwinData=D;
