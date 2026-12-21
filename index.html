@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FLG qPCR 시뮬레이터</title>
+<meta name="claude:search" content="FLG 변이 5종의 TaqMan qPCR 유전자형 판정을 모의 실험하는 인터랙티브 시뮬레이터. 표적, DNA 양, 온도, 신장 시간, 교차반응을 바꾸면 밴드, 96웰 판정, 증폭 곡선, 군집도, 검출한계가 바뀐다. 유전자 지도, 코돈 비교, 반복 단위 비교도 있다. 밝은 회색 바탕에 초록, 주황, 분홍 형광 밴드와 눈금자가 있는 크로마토그래피풍 화면이다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400&amp;family=IBM+Plex+Sans+KR:wght@300;400&amp;display=swap">
+<style>
+:root{color-scheme:light;--bg:#f7f6f7;--ink:#131315;--mut:#626267;--band:#ffe1cc;--panel:#fff;--line:#d4d2d6;--wt:#0f7a35;--het:#f56a10;--var:#e8358c;--empty:#ecebee}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 40%,#fefefe 0,#f7f6f7 50%,#e8e6e9 100%) fixed;color:var(--ink);font:300 16px/1.55 Outfit,"IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding:clamp(32px,5vw,68px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}.band+.band>h2{border-top:1px solid var(--ink);padding-top:14px}
+h1{font-weight:300;font-size:clamp(32px,4.2vw,50px);line-height:1.08;margin:0 0 14px;letter-spacing:-.01em}h2{font-weight:300;font-size:clamp(24px,2.9vw,36px);line-height:1.2;margin:0 0 10px}h3{font-weight:400;font-size:16px;margin:0 0 6px}b{font-weight:400}
+p{margin:0 0 16px;max-width:68ch}.sub{color:var(--mut)}
+.hero{display:grid;grid-template-columns:minmax(0,3.2fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:start}
+.two,.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,56px);align-items:start}
+@media(max-width:860px){.two,.half{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.hero{grid-template-columns:minmax(0,1fr)}}
+label{display:block;margin-top:12px;font-size:15px;color:var(--mut)}label output{float:right;color:var(--ink);font-weight:400}
+select,button{font:inherit;min-height:44px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:22px;padding:6px 18px}
+select{width:100%;border-width:0 0 1px;border-radius:0;padding:4px 0;font-size:24px}select option{font-size:16px}
+button{cursor:pointer}button:hover{background:#fff}button.k,#vb button[aria-pressed=true],#rb button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range]{appearance:none;width:100%;height:44px;margin:0;background:repeating-linear-gradient(90deg,#a9a7ad 0 1px,transparent 1px 10%) 0 50%/100% 9px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 50%/100% 1px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:30px;border:0;border-radius:3px;background:linear-gradient(90deg,#c93d00,#ff7a2e 50%,#c93d00);box-shadow:0 0 12px rgba(255,110,30,.55)}
+input[type=range]::-moz-range-thumb{width:12px;height:30px;border:0;border-radius:3px;background:#f2600c}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.flg-r{display:flex;gap:2px;margin-top:8px}.flg-r i{flex:1 1 0;min-width:0;height:20px;border-radius:3px;background:#d9d7da;font:400 11px/20px 'Outfit',sans-serif;text-align:center;color:var(--ink)}.flg-r i.d{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink)}.flg-r i.t{background:var(--het)}
+.gh{margin:26px 0 0;border-top:1px solid var(--line);padding-top:14px}.chk{margin-top:4px;display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--ink);margin:0}
+#cmp h3{margin:26px 0 4px}#cmp .bar{grid-template-columns:150px minmax(0,1fr) 60px}#cmp p{font-size:14px;color:var(--mut);margin:6px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+canvas{display:block;width:100%}#gel{height:clamp(460px,58vw,640px)}#prot{height:560px}#sim{height:430px}
+.heads,.wells{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(3px,.6vw,8px)}
+.heads{margin-bottom:10px;font-size:14px;text-align:center;color:var(--mut)}.heads span{border-bottom:1px solid var(--ink)}
+.w{aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:0;background:var(--empty);font-size:clamp(11px,1.2vw,15px);font-weight:400;line-height:1;color:#111;display:grid;place-items:center}
+.w{position:relative}.w.ct::after{content:'';position:absolute;right:4%;top:4%;width:26%;height:26%;border-radius:50%;background:#111;border:1.5px solid #fff}
+.w.bad{outline:2px solid var(--ink);outline-offset:1px}
+#info{min-height:50px;margin:10px 0 0;font-size:15px;color:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:14px 0;color:var(--mut)}.key i{display:inline-block;width:20px;height:7px;border-radius:1px;margin-right:7px;vertical-align:2px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 24px;margin:18px 0 0}.nums b{display:block;font-weight:300;font-size:clamp(30px,4vw,46px);line-height:1.15;color:var(--ink)}.nums div{font-size:14px;color:var(--mut)}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mut);font-size:13px;font-weight:300}svg .t{fill:var(--ink);font-weight:400}
+.tip{min-height:26px;font-size:14px;color:var(--mut)}
+.bar{display:grid;grid-template-columns:130px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:9px 0}.bar i{display:block;height:20px;background:linear-gradient(90deg,rgba(255,180,120,.35),rgba(250,120,50,.7) 85%,#d93a00);border-radius:1px;min-width:3px}.bar b{text-align:right}
+code{font:400 14px/1.5 Consolas,Menlo,monospace;overflow-wrap:anywhere;word-break:break-all}
+dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px;margin:16px 0}dt{color:var(--mut)}dd{margin:0}
+li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
+.cods{display:flex;flex-wrap:wrap;gap:6px}.cod{background:rgba(255,255,255,.65);padding:8px 4px;width:72px;text-align:center;line-height:1.35}.cod small{display:block;font-size:13px;color:var(--mut)}.cod b{display:block;font:400 18px/1.4 Consolas,Menlo,monospace;letter-spacing:.06em}.cod span{display:block;font-size:14px}.cod hr{border:0;border-top:1px solid var(--line);margin:6px 0}.cod mark{background:var(--het);color:#111;padding:0 1px}.cod.diff{box-shadow:0 0 0 1px var(--ink)}.cod .stop{background:#b8005a;color:#fff}
+#gene g{cursor:pointer}
+#mix{width:100%;border-collapse:collapse;font-size:clamp(20px,2.9vw,32px);line-height:1.25;margin-top:20px}#mix th{font-size:14px;font-weight:300;color:var(--mut);text-align:left}#mix td{padding:0;white-space:nowrap}#mix button{all:unset;box-sizing:border-box;min-height:44px;cursor:pointer;color:#737378}#mix button:focus-visible{outline:2px solid var(--ink)}#mix tr[aria-selected=true] :is(td,button){color:#c93d00}
+.rr{display:grid;grid-template-columns:92px minmax(0,1fr) 92px 100px 96px;gap:4px 14px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line);font-size:15px}.rr.h{font-size:14px;color:var(--mut)}.rr.own{background:linear-gradient(90deg,rgba(120,226,120,.55),rgba(120,226,120,.15));font-weight:400}
+.sq{font:400 17px/1.5 Consolas,Menlo,monospace;white-space:nowrap}.sq i{font-style:normal;display:inline-block;width:1.15ch;text-align:center}.sq i.x{background:#b8005a;color:#fff}
+@media(max-width:760px){.rr{grid-template-columns:repeat(4,minmax(0,1fr));font-size:14px}.rr .sq{grid-column:1/-1;grid-row:2;font-size:clamp(12px,3.7vw,17px)}.rr.h .sq{display:none}}
+@media(max-width:600px){#mix{font-size:20px}.nums{gap:8px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<section class="band"><div class="hero"><div><h1>FLG qPCR 시뮬레이터</h1><p class="sub">조건을 바꾸면 밴드와 유전자형 판정이 바로 달라집니다. 가정한 모델로 계산한 모의 값이며 실측이나 젤 사진이 아닙니다.</p>
+<div><label for="target">표적 변이</label><select id="target"></select></div>
+<div><label for="dna">DNA 양 <output id="dnaO"></output></label><input id="dna" type="range" min="-2" max="1.5" step="0.1" value="1"></div>
+<div><label for="temp">어닐링 온도 <output id="tempO"></output></label><input id="temp" type="range" min="54" max="66" step="0.5" value="60"></div>
+<div><label for="ext">신장 시간 <output id="extO"></output></label><input id="ext" type="range" min="15" max="180" step="15" value="45"></div>
+<div><label for="cross">프로브 교차반응 (60°C 기준) <output id="crossO"></output></label><input id="cross" type="range" min="0" max="50" step="1" value="6"></div>
+<div><label for="s3">3' 끝이 달라도 증폭될 확률 <output id="s3O"></output></label><input id="s3" type="range" min="0" max="50" step="1" value="5"></div>
+<div id="nb"><label class="chk" for="nest"><input id="nest" type="checkbox" checked> 1차 PCR 사용 (nested)</label><label for="c1">1차 사이클 <output id="c1O"></output></label><input id="c1" type="range" min="8" max="25" step="1" value="18"></div><h3 class="gh">FLG 반복 수</h3><div style="margin-top:12px"><label for="rpt">검체의 반복 수 (대립유전자 2개)</label><select id="rpt"><option value="0,0">10 / 10 (참조)</option><option value="0,1">10 / 11</option><option value="1,1">11 / 11</option><option value="0,2">10 / 12</option><option value="1,2">11 / 12</option><option value="2,2">12 / 12</option><option value="r">검체마다 다름</option></select></div>
+<div id="rs"></div><label class="chk" for="hyp"><input id="hyp" type="checkbox"> 가상: 표적이 8번 단위에 있을 때</label>
+<h3 class="gh">프라이머 다이머</h3><div><label for="dim">초기 다이머 수준 <output id="dimO"></output></label><input id="dim" type="range" min="1.5" max="6" step="0.5" value="1.5"></div>
+<label class="chk" for="hot"><input id="hot" type="checkbox" checked> 핫스타트 효소 사용</label><p class="sub" id="dx" style="margin:6px 0 0;font-size:14px"></p>
+<h3 class="gh">검체 속 PCR 저해물질</h3><div><label for="inh">저해물질 농도 <output id="inhO"></output></label><input id="inh" type="range" min="0" max="10" step="0.5" value="0"></div>
+<div><label for="dil">검체 희석 <output id="dilO"></output></label><input id="dil" type="range" min="0" max="2" step="0.5" value="0"></div>
+<label class="chk" for="bsa"><input id="bsa" type="checkbox"> BSA 첨가</label>
+<h3 class="gh">오염</h3><div><label for="hit">오염되는 웰의 비율 <output id="hitO"></output></label><input id="hit" type="range" min="0" max="60" step="5" value="0"></div><div><label for="vol">튄 방울의 크기 <output id="volO"></output></label><input id="vol" type="range" min="-3" max="2" step="0.5" value="0"></div>
+<div><label for="old">반응당 이전 실험 산물 <output id="oldO"></output></label><input id="old" type="range" min="-0.5" max="5" step="0.5" value="-0.5"></div>
+<label class="chk" for="open"><input id="open" type="checkbox"> 이전 qPCR 튜브를 연 적 있음 (단일 PCR에 영향)</label><label class="chk" for="ung"><input id="ung" type="checkbox"> UNG/dUTP로 이전 산물 분해</label>
+<div><label for="re">반응당 시약 속 DNA <output id="reO"></output></label><input id="re" type="range" min="-0.5" max="4" step="0.5" value="-0.5"></div>
+<div><label for="src">시약 오염의 출처</label><select id="src"><option value="0">사람 gDNA (정상)</option><option value="1">사람 gDNA (이형접합)</option><option value="2">변이 양성 대조 플라스미드</option></select></div>
+<p class="sub" id="nx" style="margin:10px 0 0;font-size:14px"></p>
+<div class="row"><button id="reset">기본값</button><button id="low">DNA 부족</button><button id="cold">낮은 온도</button><button id="long">긴 신장</button><button id="weak">3' 특이성 낮음</button><button id="rep12">반복 수 차이</button><button id="dimer">프라이머 다이머</button><button id="inhib">저해물질</button><button id="dirty">웰 간 오염</button><button id="past">이전 산물</button><button id="reag">시약 오염</button></div></div>
+<div><canvas id="gel" role="img" aria-label="플레이트 12열의 형광 신호. 세로축은 사이클"></canvas><p class="tip" id="gi" style="margin:8px 0 0;min-height:44px">밴드에 포인터를 두면 해당 웰의 신호가 나옵니다.</p>
+<div class="key"><span><i style="background:var(--wt)"></i>정상 판정</span><span><i style="background:var(--het)"></i>이형접합 판정</span><span><i style="background:var(--var)"></i>변이 판정</span><span>밴드: 웰마다 신호가 나타난 사이클. 흐린 밴드: 교차반응이나 유사 단위. 번짐: 그 사이클에 늘어난 형광</span></div>
+<label for="cyc">사이클 <output id="cycO"></output></label><input id="cyc" type="range" min="1" max="40" step="1" value="40">
+<div class="row"><button class="k" id="play">증폭 재생</button><button id="again">새 플레이트</button></div>
+<div class="nums" id="nums"></div><div id="cmp"></div></div></div></section>
+<section class="band"><h2>96웰 판정과 유전자형 군집</h2><div class="half"><div><div class="heads"><span style="grid-column:span 4">정상</span><span style="grid-column:span 4">이형접합</span><span style="grid-column:span 3">변이</span><span>NTC</span></div><div class="wells" id="wells"></div><div class="key"><span>W 정상</span><span>H 이형접합</span><span>M 변이</span><span>검은 테두리: 오판, 판정 불가 또는 NTC 양성</span><span>검은 점: 오염 유입</span></div><p id="info" aria-live="polite">웰을 누르면 신호와 판정이 나옵니다.</p></div>
+<div><svg id="clu" height="470"></svg><p class="tip" id="st">색과 모양은 실제 유전자형, 점선은 판정 경계입니다.</p></div></div></section>
+<section class="band"><h2>FLG 유전자에서 변이 5종의 위치</h2><p class="sub">변이를 누르면 아래 서열과 시뮬레이션 표적이 함께 바뀝니다. 5'→3' 방향으로 그렸습니다.</p>
+<svg id="gene" height="330"></svg><p class="sub" style="margin-top:12px">세로 막대는 UniProt P20930의 필라그린 반복 모티프 23개입니다. 약 324개 아미노산마다 비슷한 서열이 되풀이되어 프라이머가 엉뚱한 단위에 붙기 쉽습니다.</p></section>
+<section class="band"><h2>정상과 변이 서열 비교</h2><div class="row" id="vb" style="margin:0 0 16px"></div><p id="vt"></p>
+<div class="cods" id="cods"></div>
+<div class="two" style="margin-top:40px"><div><h3>만들어지는 단백질 길이</h3><table id="mix"><thead><tr><th>남는 길이</th><th>변이</th><th>빈도</th></tr></thead><tbody id="mb"></tbody></table><div id="plen" style="margin-top:20px"></div></div><div><canvas id="prot" role="img" aria-label="정상과 변이 단백질의 길이와 히스티딘 분포"></canvas><p class="tip" id="pt" style="margin-top:8px">레인은 합성이 멈추는 곳에서 끝납니다. 밴드가 진할수록 히스티딘이 많습니다.</p></div></div><p style="font-size:14px;margin-top:12px">유전암호로 계산한 이론상 길이입니다. 잘린 비율이 작아도 기능 영향이 작다는 뜻은 아닙니다. 서열은 유전자 방향으로 적어, 게놈 + 가닥 표기와는 상보적인 염기입니다.</p></section>
+<section class="band"><h2>다른 반복 단위와 얼마나 비슷할까</h2><p class="sub" id="rh"></p><canvas id="sim" role="img" aria-label="표적별 유사 반복 단위와 프라이머 불일치"></canvas><p class="tip" id="mt" style="margin:8px 0 24px">초록: 표적의 증폭 구간과 비슷한 단위, 진할수록 많이 같음. 분홍: 프라이머가 붙을 수 있는 단위, 진할수록 불일치가 적음. 흰 심은 표적입니다.</p><div class="row" id="rb" style="margin:0 0 16px"></div>
+<div id="rep" role="table" aria-label="반복 단위별 서열 비교"></div><p id="rt" style="margin-top:16px"></p>
+<p class="sub" style="font-size:14px">서열은 프라이머와 프로브의 5'→3' 방향이며, 검은 칸이 표적과 다른 염기입니다. 프라이머는 맨 오른쪽 3' 끝이 달라야 다른 단위의 증폭이 억제됩니다. 위치는 단백질의 아미노산 번호입니다.</p></section>
+<section class="band"><h2>증폭 곡선</h2><p class="sub">FAM은 변이, HEX는 정상 대립유전자 신호입니다. 곡선은 유전자형별 웰 평균입니다.</p><div class="half"><div><h3>FAM (변이 신호)</h3><svg id="fam" height="230"></svg></div><div><h3>HEX (정상 신호)</h3><svg id="hex" height="230"></svg></div></div><p class="tip" id="ct" style="margin-top:12px">곡선 위에 포인터를 두면 값이 나옵니다.</p></section>
+<section class="band"><h2>DNA가 얼마나 적어도 맞게 판정할까</h2><p>현재 온도, 신장 시간, 교차반응에서 유전자형마다 200웰씩 모의해, 셋 중 가장 낮은 정답률을 표시했습니다. 계획서의 통과선은 95%입니다.</p><svg id="lod" height="280"></svg><p class="tip" id="lt" style="color:inherit"></p></section>
+<section class="band"><h2>선택한 표적의 증폭 구조</h2><p class="sub">프라이머, 프로브, 변이 위치를 실제 염기 비율로 그렸습니다. 비특이 산물은 FLG 주변 23.5kb 가상 PCR 결과입니다.</p><svg id="map" height="150"></svg><dl id="seq"></dl><h3>산물 길이 비교</h3><div id="off"></div></section>
+<section class="band"><h2>보인자를 모으려면 몇 명이 필요할까</h2><div class="two"><div>
+<label for="want">필요한 보인자 수 <output id="wantO"></output></label><input id="want" type="range" min="5" max="60" step="5" value="10">
+<label for="rich">모집군의 보인자 비율 배수 <output id="richO"></output></label><input id="rich" type="range" min="1" max="6" step="0.5" value="1">
+<p>1배는 일반 동아시아인입니다. 환자군의 배수는 자료로 확인해 넣으세요.</p><p id="ci"></p></div><div id="need"></div></div></section>
+<section class="band"><h2>모델의 가정과 한계</h2><ul>
+<li><b>근거가 있는 값:</b> 프라이머와 프로브 서열, 산물 길이, 비특이 산물, 엑손 위치와 번역 결과(Ensembl GRCh38 계산), 반복 모티프(UniProt P20930), 변이 빈도(gnomAD v4 동아시아인), 반수체 게놈 1카피 3.3pg.</li>
+<li><b>가정한 값:</b> 최대 증폭 효율 98%, 신장 속도 초당 20염기, 온도에 따른 효율과 교차반응 변화, 불일치 1개당 효율 감소, 웰 간 잡음, 증폭 포화량.</li>
+<li><b>유사 반복 단위:</b> 구간이 75% 이상 같은 단위 10개가 오결합으로 증폭되는 과정을 넣었습니다. 3' 끝이 달라도 증폭될 확률은 기본 5%, 내부 불일치 1개당 결합은 절반으로 가정했습니다. 실제 확률은 효소와 염기 조합에 따라 크게 다릅니다.</li>
+<li><b>Nested PCR:</b> 1차 효율 95%, 1:1,000 희석 후 1/10 부피 사용, 1차와 2차의 어닐링 온도는 같다고 가정했습니다.</li>
+<li><b>오염:</b> 다른 검체의 방울이 튀는 경우를 부피와 농도로 계산했습니다. gDNA는 2µL 분주, 1차 산물은 20µL 튜브를 열 때 튄다고 가정했습니다. 오염되는 웰의 비율과 방울 크기는 실측값이 아닌 조절용 값입니다. 단일 PCR은 증폭 후 튜브를 열지 않는다고 보았습니다.</li>
+<li><b>이전 실험 산물:</b> 모든 웰에 평균 카피 수만큼 무작위로 들어갑니다. Nested는 1차와 2차 반응에 각각, 단일 PCR은 이전 qPCR 튜브를 연 적이 있을 때만 들어갑니다. 정상과 변이 비율은 6:5, UNG 처리 후 0.1%가 남는다고 가정했습니다. UNG는 1차 반응(단일 PCR은 qPCR)에만 적용됩니다.</li>
+<li><b>시약 오염:</b> 같은 로트를 쓴 모든 웰에 같은 출처의 DNA가 평균 카피 수만큼 들어갑니다. Nested는 1차와 2차 반응에 같은 양이 각각 들어갑니다. gDNA는 유사 반복 단위도 포함하고, 플라스미드는 표적 단위만 가지며 외부 프라이머 자리도 있다고 가정했습니다. UNG는 효과가 없습니다.</li>
+<li><b>PCR 저해물질:</b> 농도 1은 증폭 효율이 절반이 되는 양입니다. 검체마다 농도가 다르고(로그정규, 표준편차 0.6), NTC에는 없습니다. 검체를 희석하면 DNA와 저해물질이 함께 줄고, BSA는 유효 농도를 1/5로 낮춘다고 가정했습니다. 헴, 멜라닌, 잔류 에탄올 같은 물질별 차이와 형광 소광은 넣지 않았습니다.</li>
+<li><b>프라이머 다이머:</b> 3' 끝이 상대 프라이머에 연속으로 붙는 결합 에너지를 실제 서열에서 계산하고, −3 kcal/mol 한 쌍을 기준으로 상대적인 생성량을 정했습니다. 초기 다이머 수준은 그 기준의 웰당 개수입니다. 핫스타트는 1/1,000로 줄이고, 생긴 다이머는 효율 90%로 증폭된다고 가정했습니다. 프로브에는 신호가 나타나지 않지만 프라이머와 효소를 두고 표적과 경쟁합니다. 중간에 불일치가 있는 결합, 헤어핀, 프로브와의 결합은 넣지 않았습니다.</li>
+<li><b>FLG 반복 수:</b> 11회 대립유전자는 8번 단위, 12회는 8번과 10번 단위가 중복된 것으로 보았습니다(Sandilands 2007). 중복된 단위는 참조 서열과 똑같다고 가정하고 이음매 서열을 만들어 프라이머 불일치를 계산했습니다. 검체마다 다름은 아일랜드 인구의 빈도(10회 33.9%, 11회 51.5%, 12회 14.6%)를 씁니다. 한국인 빈도는 찾지 못했습니다. 가상 조건은 중복된 두 단위 중 하나에만 변이가 있다고 가정합니다.</li>
+<li><b>교차반응 기본값</b>은 6%, 구분이 어려운 3321delA는 18%로 임의 설정했습니다. 표적 간 우열의 증거로 쓰지 마세요.</li>
+<li><b>판정 기준:</b> 신호 각도 25° 미만 정상, 25~65° 이형접합, 65° 초과 변이. 신호 크기 0.15 미만은 판정 불가입니다.</li>
+<li><b>반영하지 않은 것:</b> 1차 PCR의 더 긴 비특이 산물, 유사 유전자 HRNR, 결합 부위의 드문 SNP.</li>
+<li>실측 데이터가 나오면 효율과 교차반응을 그 값으로 바꿔야 예측에 쓸 수 있습니다.</li></ul></section>
+<script>
+{
+const T=[{"id": "K4022X", "name": "K4022X (K4671X)", "pos": 152302822, "F": "GCCACATAAACCTGGGTCC", "R": "CAGCACGGAAGTGTTAGTTACA", "wt": "ATGATCTTTACCAAACGC", "mut": "ATGATCTTAACCAAACGC", "strand": "+", "q": 0.0156, "x": 0.06, "off": [], "len": 138, "fl": 19, "rl": 22, "v": 56, "p": 48, "pl": 18},
+ {"id": "3321delA", "name": "3321delA", "pos": 152311565, "F": "ATGAGTGCTCACCTGGTAGAT", "R": "TGTCAGGCCATGGACAGGA", "wt": "CCCCCTGACCAGTC", "mut": "CCCCCGACCAGTC", "strand": "+", "q": 0.0078, "x": 0.18, "off": [], "len": 116, "fl": 21, "rl": 19, "v": 51, "p": 46, "pl": 14},
+ {"id": "S2554X", "name": "S2554X", "pos": 152307225, "F": "GACTGTCACTGTCCTGGCTAAA", "R": "CAAGCAGACAAACTCGTAACGAT", "wt": "CCCTCTGATTGTCCCT", "mut": "CCCTCTCATTGTCCCT", "strand": "+", "q": 0.0029, "x": 0.06, "off": [], "len": 183, "fl": 22, "rl": 23, "v": 59, "p": 53, "pl": 16},
+ {"id": "E2422X", "name": "E2422X", "pos": 152307622, "F": "CCTGACCCTCTTGGGACGT", "R": "CACAGTCAGTGTCAGCCCAC", "wt": "AGCACTCATGAACAGTC", "mut": "AGCACTCATTAACAGTCT", "strand": "-", "q": 0.0021, "x": 0.06, "off": [[2187, 0]], "len": 240, "fl": 19, "rl": 20, "v": 114, "p": 107, "pl": 17},
+ {"id": "S3296X", "name": "S3296X", "pos": 152304999, "F": "ACGCGGAATGCCTGAGTG", "R": "TTCAGGAGCAGTCAAGGCAC", "wt": "CTGGACTTGATCTTGCC", "mut": "CCTGGACTTTATCTTGCC", "strand": "+", "q": 0.0017, "x": 0.06, "off": [[1079, 5], [1205, 4]], "len": 233, "fl": 18, "rl": 20, "v": 73, "p": 65, "pl": 17}],VS={"K4022X": {"c": 12064, "ref": "A", "alt": "T", "aa": 4022, "stop": 4022, "from_": 4018, "w": "AGTGCGTTTGGTAAAGATCATCCAAGG", "m": "AGTGCGTTTGGTTAA", "wa": "SAFGKDHPR", "ma": "SAFG*", "vi": 12}, "3321delA": {"c": 3321, "ref": "A", "alt": "", "aa": 1107, "stop": 1121, "from_": 1103, "w": "GCACGTGACTGGTCAGGGGGAAGGTCTGGACGTTCAGGGTCTTTCATCTACCAGGTGAGC", "m": "GCACGTGACTGGTCGGGGGAAGGTCTGGACGTTCAGGGTCTTTCATCTACCAGGTGA", "wa": "ARDWSGGRSGRSGSFIYQVS", "ma": "ARDWSGEGLDVQGLSSTR*", "vi": 14}, "S2554X": {"c": 7661, "ref": "C", "alt": "G", "aa": 2554, "stop": 2554, "from_": 2550, "w": "GGCCAGGGACAATCAGAGGGGCCCAGG", "m": "GGCCAGGGACAATGA", "wa": "GQGQSEGPR", "ma": "GQGQ*", "vi": 13}, "E2422X": {"c": 7264, "ref": "G", "alt": "T", "aa": 2422, "stop": 2422, "from_": 2418, "w": "GTGAGCACTCATGAACAGTCTGAGTCC", "m": "GTGAGCACTCATTAA", "wa": "VSTHEQSES", "ma": "VSTH*", "vi": 12}, "S3296X": {"c": 9887, "ref": "C", "alt": "A", "aa": 3296, "stop": 3296, "from_": 3292, "w": "GAACAGGCAAGATCAAGTCCAGGAGAG", "m": "GAACAGGCAAGATAA", "wa": "EQARSSPGE", "ma": "EQAR*", "vi": 13}},RU={"K4022X": {"max": 36.2, "rows": [{"aa": 4022, "id": 100.0, "own": true, "F": "GCCACATAAACCTGGGTCC", "R": "CAGCACGGAAGTGTTAGTTACA", "P": "ATGATCTTTACCAAACGC"}]}, "3321delA": {"max": 97.4, "rows": [{"aa": 458, "id": 87.1, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGGCCACGGAAAGGC", "P": "TCCCCTGACCGGCC", "X": "CTAGAGGAATTCTGTGTGTGAC", "Y": "GTGACAGTGAGGGACATTCAGAA"}, {"aa": 783, "id": 94.0, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGGCCATGGACAGGC", "P": "TCCCCTGACCGGTC", "X": "CCAGAGGAAGTCTCTGCGTGAG", "Y": "CTGACAGTGAGGGACATTCAGAA"}, {"aa": 1107, "id": 100.0, "own": true, "F": "ATGAGTGCTCACCTGGTAGAT", "R": "TGTCAGGCCATGGACAGGA", "P": "CCCCCTGACCAGTC", "X": "TGAGAGGAAGACTCTGTGTGAT", "Y": "GTGATAGTGAGGGACATTCAGAG"}, {"aa": 1431, "id": 88.8, "own": false, "F": "ATGAGAGCTCACCTGGTAGAG", "R": "TGTCAGCCCACGGACAAGC", "P": "TCCCCTGACTGGCC", "X": "CCAGAGGAAGTCTCTGCATGAC", "Y": "CTAACAGTGAGGGACATTCAGAA"}, {"aa": 1755, "id": 92.2, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGCCCACGGACAGGC", "P": "TCCCCTGACTGGCC", "X": "CGAGAGGAAGACTCTGTGTGAC", "Y": "GTGACAGCGAGGGACACTCAGAA"}, {"aa": 2080, "id": 88.8, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGCACAGGGAAAAGC", "P": "TCCCCTGACTGGCC", "X": "CCAGAGGAATTCTCTGCATGAT", "Y": "GTGACAGTGAGGGACATTCAGAA"}, {"aa": 2404, "id": 92.2, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGCCCACGGACAGGC", "P": "CCTGCTGACCGGCC", "X": "CCAGAGGAAGTCTGTGTGTGAC", "Y": "GTGACAGTGAGGGACATTCAGAA"}, {"aa": 2728, "id": 90.5, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGCCCACGGACAGGC", "P": "TCCCCTGACCGGCC", "X": "CCAGAGGAAGTCTGTGTGTGAC", "Y": "GTGACAATGAGGGACATTCAGAA"}, {"aa": 3052, "id": 90.5, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGCCCACGGACAGGC", "P": "TCCCCTGACCGGCC", "X": "CCAGAGGAAGTCTCTGCGTGAC", "Y": "GTGACAATGAGGGACATTCAGAA"}, {"aa": 3376, "id": 97.4, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGGCCATGGACAGGC", "P": "CCCCCTGACCGGTC", "X": "CCAGAGGAATTCTCTGCATGAT", "Y": "GTGATAGTGAGGGACATTCAGAA"}, {"aa": 3700, "id": 92.2, "own": false, "F": "ATGAGTGCTCACCTGGTAGAG", "R": "TGTCAGCCCACGGACAGGC", "P": "CCTGCTGACCGGCC", "X": "AGTGACCATGTTCCTTAGCGGT", "Y": "GTGACAGTGAGGGACATTCAGAA"}]}, "S2554X": {"max": 92.9, "rows": [{"aa": 608, "id": 90.7, "own": false, "F": "GACTGTCACTGTCCTGGCTAAC", "R": "CAAGCAGACAAACACGAAATGAG", "P": "CCCGATGATTGTCCCT"}, {"aa": 933, "id": 88.5, "own": false, "F": "CACTGTCACTGTCCTGGCTAAC", "R": "CAAGCAGAACAACACGTAATGAG", "P": "CCCTCTGATTGTCCCT"}, {"aa": 1257, "id": 89.6, "own": false, "F": "CACTGTCACTGTCCTGGCTAAC", "R": "CAAGCAGACAAACTCGTAAGGAC", "P": "CCCGATGATTGTTCCT"}, {"aa": 1581, "id": 86.9, "own": false, "F": "CACTGTCCCTGTCCTGACTAAC", "R": "CAAGCAGGCAAACAAGAAATGAG", "P": "CCCGCTGATTCTCCCT"}, {"aa": 1905, "id": 92.9, "own": false, "F": "GACTGTCACTGTCCTGGCTAAC", "R": "TCAGCAGACAAACACGTAATGAG", "P": "CCTGATGATTGTCCCT"}, {"aa": 2230, "id": 87.4, "own": false, "F": "CACTGTCACTGTCCTGGCTAAC", "R": "CAAGCAGAAAAACATATGACAAG", "P": "CCTGATGATTGTCCCT"}, {"aa": 2554, "id": 100.0, "own": true, "F": "GACTGTCACTGTCCTGGCTAAA", "R": "CAAGCAGACAAACTCGTAACGAT", "P": "CCCTCTGATTGTCCCT"}, {"aa": 2878, "id": 87.4, "own": false, "F": "CACTGTCACTGTCCTGGCTCAC", "R": "CAAGCAGAACAACACGTAATGAG", "P": "CCCTCTGATTGTCCCT"}, {"aa": 3202, "id": 85.8, "own": false, "F": "CACTGTCACTGTCCTGGCTCAC", "R": "CAAGCAGAACAACACGTAATGAG", "P": "CCCTCTGATTGTCCCT"}, {"aa": 3526, "id": 90.2, "own": false, "F": "GACTGTCACTGTCCTGGCTAAC", "R": "CCAGCAGACAAACTCGTAATGAC", "P": "CCCGCTGATTGTCCCT"}, {"aa": 3850, "id": 86.9, "own": false, "F": "CACTGTCACTGTCCTGGCTAAC", "R": "CAAGCAGAGAAACACGTAATGAG", "P": "CCCGCTGATTCACCCT"}]}, "E2422X": {"max": 96.7, "rows": [{"aa": 476, "id": 91.7, "own": false, "F": "CCTGACCCTCTTGGGACGC", "R": "CACAATCAGTGTCAGGCCAC", "P": "AGCACTCATGAACAGCC", "X": "TCCTGATTGTTCCTCATTTCGT", "Y": "TGATGGCAAATCATCATCTCAA"}, {"aa": 801, "id": 90.8, "own": false, "F": "CCTGACCATCTTGGGATGC", "R": "CACAGTCAGTGTCAGGCCAT", "P": "AGCACTCATAAACAGTC", "X": "TCTTGATTGTTCCTCATTACGT", "Y": "TCATCATGAAGCTTCCTCTCAG"}, {"aa": 1125, "id": 93.8, "own": false, "F": "CCTGACCCTCTTGGGACGC", "R": "CACAGTCAGTGTCAGGCCAT", "P": "AGCACTCATGAACAGTC", "X": "TCCTGATTGTTTGTCCTTACGA", "Y": "TCACCATGAAGCTTCCTCTCAT"}, {"aa": 1449, "id": 89.2, "own": false, "F": "CCTGACCGTCTTGGGATGC", "R": "CACAGTCAGTGTCAGCCCAC", "P": "AGCTCTCATGAACAGTC", "X": "TCCTGATTGTTCCTCATTTCTT", "Y": "TCACCATGAAGCTGCCTCTTGG"}, {"aa": 1773, "id": 95.4, "own": false, "F": "CCTGACCCTCTTGGGACGC", "R": "CACAGTCAGTGTCAGCCCAC", "P": "AGCACTCATGAACAGTC", "X": "TCCTGATTGTTTCTCATTACGT", "Y": "TCACCATGAACCTTCCACTCGG"}, {"aa": 2098, "id": 89.6, "own": false, "F": "CCTGACCCTCTTGGGATGC", "R": "CACAGTCAGTGTCAGCACAG", "P": "AGCACTCATGAACAGTC", "X": "TCCTGATTGTTCCTTGTCATAT", "Y": "TCACCATGAAGCTTCCTCTCGG"}, {"aa": 2422, "id": 100.0, "own": true, "F": "CCTGACCCTCTTGGGACGT", "R": "CACAGTCAGTGTCAGCCCAC", "P": "AGCACTCATGAACAGTC", "X": "TCCTGATTGTTCATCGTTACGA", "Y": "TCATCATGAAGCTTCCTCTTGG"}, {"aa": 2746, "id": 91.7, "own": false, "F": "CCTGACCGTCTTGGGATGC", "R": "CACAGTCAGTGTCAGCCCAC", "P": "AGCACTCATGAACAGTC", "X": "TCCTGATTGTTCCTCATTACGT", "Y": "TCACCATGAAGCTTCCTCTCGG"}, {"aa": 3070, "id": 91.2, "own": false, "F": "CCTGACCGTATTGGGATGC", "R": "CACAGTCAGTGTCAGCCCAC", "P": "AGCACTCATGAACAGTC", "X": "TCCTGATTGTTCCTCATTACGT", "Y": "TCACCATGAAGCTTCCACTCAT"}, {"aa": 3394, "id": 95.0, "own": false, "F": "CCTGACCCTCTTGGGACGC", "R": "CACAGTCAGTGTCAGGCCAT", "P": "AGCACTCATGAACAGTC", "X": "TCCTGATTGTTCGTCATTACGA", "Y": "TCACCATGAAGCTTCCACTCAT"}, {"aa": 3718, "id": 96.7, "own": false, "F": "CCTGACCCTCTTGGGACGC", "R": "CACAGTCAGTGTCAGCCCAC", "P": "AGCACTCATGAACAGTC", "X": "TCCTGACTGTTCCTCATTACGT", "Y": "TCACCATGAAGCTTCCACTCAG"}]}, "S3296X": {"max": 96.1, "rows": [{"aa": 378, "id": 90.6, "own": false, "F": "GCGCCCAGTGGCTGAGTG", "R": "CGTGGGAGCAGTCAAGAGAT", "P": "CTGGACTTGATCTTGCC"}, {"aa": 702, "id": 79.8, "own": false, "F": "GTGCCCAGTGCCTGAGTG", "R": "CTCAGGAGCAGTCAAGAGAT", "P": "CTGCACTTGATCTTGCC"}, {"aa": 1027, "id": 96.1, "own": false, "F": "GCGCGGAATGCCTGAGTG", "R": "CTCAGGAGCAGTCAAGACAT", "P": "CTGGACTTGATCTTGCC"}, {"aa": 1351, "id": 89.7, "own": false, "F": "GTGCCCAATGCCTGAGTG", "R": "CTCGGGAGCAGTCAAGAGAT", "P": "CTGGACTTGATCTTGCC"}, {"aa": 1675, "id": 90.1, "own": false, "F": "GCGCCCAGTGCCTGAGTC", "R": "CTCGGGAGCAGTCAAGACAT", "P": "CTGGACTTGACCTTGCC"}, {"aa": 1999, "id": 79.0, "own": false, "F": "ATGCCCAATGCCTGAGTG", "R": "CTTGGGAGCAGTCAAGAGAT", "P": "CTGCACTTGATCTTGCC"}, {"aa": 2324, "id": 93.1, "own": false, "F": "GTGCCCAATGCCTGAGTG", "R": "CTCAGGAGCAGTCAAGAGAT", "P": "CTGCACTTGATCTTGCC"}, {"aa": 2648, "id": 91.4, "own": false, "F": "GTGCCCAATGCCTGAGTG", "R": "CTCAGGAGCAGCTAAGAGAT", "P": "CTGCACTTGATCTTGCC"}, {"aa": 2972, "id": 91.4, "own": false, "F": "GTGCCCAATGCCTGAGTG", "R": "CTCAGGAGCAGCTAAGAGAT", "P": "CTGCACTTGATCTTGCC"}, {"aa": 3296, "id": 100.0, "own": true, "F": "ACGCGGAATGCCTGAGTG", "R": "TTCAGGAGCAGTCAAGGCAC", "P": "CTGGACTTGATCTTGCC"}, {"aa": 3620, "id": 92.7, "own": false, "F": "GTGCCCAATGCCTGAGTG", "R": "CTCAGGAGCAGTCAAGAGAT", "P": "CTGCACTTGATCTTGCC"}]}},NE={"E2422X": {"F": "TCCTGATTGTTCATCGTTACGA", "R": "TCATCATGAAGCTTCCTCTTGG", "len": 946, "min": 5}, "3321delA": {"F": "TGAGAGGAAGACTCTGTGTGAT", "R": "GTGATAGTGAGGGACATTCAGAG", "len": 802, "min": 6}},HIS=[0,0,0,1,1,0,3,3,0,0,1,3,0,0,0,1,0,0,1,0,2,2,2,3,1,2,1,1,1,2,0,1,1,3,1,2,4,1,1,3,0,1,1,2,4,1,1,2,2,1,2,3,0,2,2,1,1,4,2,0,3,2,0,1,1,4,2,1,2,2,1,1,2,1,1,1,3,1,2,4,1,0,3,1,1,1,2,3,3,2,2,2,1,1,3,0,2,1,1,1,2,3,1,1,3,0,1,1,1,3,1,0,2,0,1,1,2,0,2,1,1,2,4,0,0,3,1,0,1,1,3,2,2,3,2,1,1,1,1,1,1,2,1,1,4,0,1,3,1,0,1,2,5,2,1,3,2,1,1,3,0,2,2,1,2,2,4,1,3,1,0,1,2,2,2,1,2,3,2,1,1,2,2,1,1,2,3,4,0,0,4,1,0,1,2,3,2,1,3,2,1,1,3,1,1,1,2,1,4,3,0,1,4,0,1,1,2,4,1,1,3,0,1,2,2,0,2,2,1,2,3,1,0,4,1,0,1,1,3,2,3,3,2,1,1,2,1,1,1,2,1,1,4,1,1,2,1,0,0,2,3,2,1,2,0,1,2,0,1,1,0],RP=[[258,306],[374,428],[579,630],[698,753],[904,955],[1023,1077],[1228,1279],[1347,1401],[1552,1603],[1671,1725],[1876,1927],[1995,2050],[2201,2252],[2320,2374],[2525,2576],[2644,2698],[2849,2900],[2968,3022],[3173,3224],[3292,3346],[3497,3548],[3616,3670],[3821,3872]],AA={A:'Ala',R:'Arg',N:'Asn',D:'Asp',C:'Cys',Q:'Gln',E:'Glu',G:'Gly',H:'His',I:'Ile',L:'Leu',K:'Lys',M:'Met',F:'Phe',P:'Pro',S:'Ser',T:'Thr',W:'Trp',Y:'Tyr',V:'Val'};
+const $=i=>document.getElementById(i),G=['정상','이형접합','변이','NTC'],COL=['var(--wt)','var(--het)','var(--var)','var(--mut)'],L=['W','H','M'],NC=40,CAP=1e11;
+let seed=7,rnd,plate=[],timer=0;
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());
+const pois=m=>{if(m>50)return Math.max(0,Math.round(m+Math.sqrt(m)*gauss()));let l=Math.exp(-m),k=0,p=rnd();while(p>l){k++;p*=rnd()}return k};
+const diff=(a,b)=>{let m=0;for(let i=0;i<b.length-1;i++)m+=a[i]!==b[i];return[m,a.at(-1)!==b.at(-1)]};
+// 유사 반복 단위: 프라이머별 [내부 불일치 수, 3' 끝 불일치 여부], h = 정상 프로브 결합 정도
+const UN=Object.fromEntries(T.map(t=>[t.id,RU[t.id].rows.filter(z=>!z.own).map(z=>{const p=diff(z.P,t.wt),o=NE[t.id];return{f:diff(z.F,t.F),r:diff(z.R,t.R),x:o&&diff(z.X,o.F),y:o&&diff(z.Y,o.R),h:Math.exp(-.8*(p[0]+p[1]))}})]));
+const RX={"K4022X":[],"3321delA":[{"d":8,"F":"ATGAGTGCTCACCTGGTAGAG","R":"TGTCAGCCCACGGACAGGC","P":"TCCCCTGACCGGCC","X":"CCAGAGGAAGTCTGTGTGTGAC","Y":"GTGACAATGAGGGACATTCAGAA"},{"d":10,"F":"ATGAGTGCTCACCTGGTAGAG","R":"TGTCAGCCCACGGACAGGC","P":"CCTGCTGACCGGCC","X":"AGGAATTCTCTGCATGATGAGT","Y":"GTGACAGTGAGGGACATTCAGAA"}],"S2554X":[{"d":8,"F":"CACTGTCACTGTCCTGGCTCAC","R":"CAAGCAGAACAACACGTAATGAG","P":"CCCTCTGATTGTCCCT"},{"d":10,"F":"GACTGTCACTGTCCTGGCTAAC","R":"CCAGCAGACAAACTCGTAATGAC","P":"CCCGCTGATTGTCCCT"}],"E2422X":[{"d":8,"F":"CCTGACCGTCTTGGGATGC","R":"CACAGTCAGTGTCAGCCCAC","P":"AGCACTCATGAACAGTC","X":"TCCTGATTGTTCCTCATTACGT","Y":"TCACCATGAAGCTTCCACTCAT"},{"d":10,"F":"CCTGACCCTCTTGGGACGC","R":"CACAGTCAGTGTCAGCCCAC","P":"AGCACTCATGAACAGTC","X":"TCCTGATTGTTCGTCATTACGA","Y":"TCACCATGAAGCTTCCACTCAG"}],"S3296X":[{"d":8,"F":"GTGCCCAATGCCTGAGTG","R":"CTCAGGAGCAGCTAAGAGAT","P":"CTGCACTTGATCTTGCC"},{"d":10,"F":"GTGCCCAATGCCTGAGTG","R":"CTCAGGAGCAGTCAAGAGAT","P":"CTGCACTTGATCTTGCC"}]};
+// 8번 또는 10번 단위가 중복된 대립유전자에서 추가되는 유사 단위 (이음매 서열 포함)
+for(const t of T)for(const z of RX[t.id]){const p=diff(z.P,t.wt),o=NE[t.id];UN[t.id].push({f:diff(z.F,t.F),r:diff(z.R,t.R),x:o&&diff(z.X,o.F),y:o&&diff(z.Y,o.R),h:Math.exp(-.8*(p[0]+p[1])),d:z.d})}
+const IRE=[.339,.854]; // 10회 33.9%, 11회 51.5%, 12회 14.6% (아일랜드, Brown 2012)
+const LONG={S3296X:[[2177,4]]}; // 10번 중복에서 새로 생기는 긴 산물
+const prime=([m,e],c)=>Math.exp(-.7*m*Math.max(.2,1+(c.T-60)/8))*(e?Math.pow(c.s3,Math.max(.2,1+(c.T-60)/10)):1);
+const UNG=.001; // UNG 처리 후 남는 이전 산물 비율(가정)
+// 프라이머 3' 끝이 상대 프라이머에 연속으로 붙는 결합 에너지 (SantaLucia 1998, 37°C, 1M NaCl)
+const NND={AA:-1,AT:-.88,TA:-.58,CA:-1.45,GT:-1.44,CT:-1.28,GA:-1.3,CG:-2.17,GC:-2.24,GG:-1.84},rcp=q=>[...q].reverse().map(b=>({A:'T',T:'A',G:'C',C:'G'})[b]).join('');
+const duplex=q=>{let d=1.96;for(let i=0;i<q.length-1;i++){const p=q.slice(i,i+2);d+=NND[p]??NND[rcp(p)]}for(const e of[q[0],q.at(-1)])if('AT'.includes(e))d+=.05;return d};
+const DM=(F,R)=>{const all=[['F끼리',F,F],['F 끝이 R에',F,R],['R 끝이 F에',R,F],['R끼리',R,R]].map(([n,a,b])=>{let g=0,q='';const t=rcp(b);for(let k=3;k<=a.length;k++){const e=a.slice(-k);if(!t.includes(e))break;const d=duplex(e);if(d<g){g=d;q=e}}return{n,g,q,len:a.length+b.length-q.length}}),top=all.reduce((p,v)=>v.g<p.g?v:p);
+  return{...top,p:all.reduce((z,v)=>z+Math.exp((-v.g-3)/.616),0)}}; // p: -3 kcal/mol 한 쌍을 1로 둔 상대 생성 경향
+const DI=Object.fromEntries(T.map(t=>[t.id,{i:DM(t.F,t.R),o:NE[t.id]&&DM(NE[t.id].F,NE[t.id].R)}]));
+const HOT=1000; // 핫스타트가 초기 다이머를 줄이는 배수(가정)
+const seedD=(c,d)=>c.dim*d.p*Math.exp(-(c.T-60)*.2)/(c.hot?HOT:1);
+const BSA=5; // BSA가 저해물질의 유효 농도를 낮추는 배수(가정)
+const CARRY=1e-4; // 1:1,000 희석 후 1/10 부피를 2차 반응에 사용
+const setup=c=>({...c,k:UN[c.t.id].filter(u=>!u.d||c.rpt!=='0,0').map(u=>({d:u.d,i:prime(u.f,c)*prime(u.r,c),h:u.h,...(c.nest?{o:prime(u.x,c)*prime(u.y,c),l:prime(u.x,c)+prime(u.y,c)}:{})}))});
+const cond=()=>{const t=T.find(x=>x.id===$('target').value);return setup({t,ng:10**+$('dna').value,T:+$('temp').value,ext:+$('ext').value,x:+$('cross').value/100,s3:+$('s3').value/100,c1:+$('c1').value,nest:!!NE[t.id]&&$('nest').checked,hit:+$('hit').value/100,vol:10**+$('vol').value,old:+$('old').value<0?0:10**+$('old').value,open:$('open').checked,ung:$('ung').checked,re:+$('re').value<0?0:10**+$('re').value,src:+$('src').value,inh:+$('inh').value,dil:10**+$('dil').value,bsa:$('bsa').checked,dim:+$('dim').value<2?0:10**+$('dim').value,hot:$('hot').checked,rpt:$('rpt').value,hyp:$('hyp').checked})};
+const reach=(len,ext)=>1/(1+Math.exp((len-20*ext)/200));
+function well(g,c){
+  // 저해물질: 검체와 함께 들어오므로 NTC에는 없음. 농도 1에서 증폭 효율이 절반
+  const n=c.ng*1000/3.3/c.dil,I=c.inh&&g!==3?c.inh*Math.exp(.6*gauss())/c.dil/(c.bsa?BSA:1):0,sup=x=>1/(1+x*x),fi=sup(I),f2=c.nest?sup(I*CARRY):fi;
+  const late=Math.log(1e8)*(1/Math.log(1+.95*f2)-1/Math.log(1.95)); // 내부 대조(IPC, 1,000카피) 지연
+  const E=f2*Math.min(1,.98/(1+Math.exp(c.T-64))*(1+.01*gauss()))*reach(c.t.len,c.ext);
+  let w=g===0?pois(n):g===1?pois(n/2):0,m=g===2?pois(n):g===1?pois(n/2):0;
+  // 오염: 다른 검체의 방울(vol nL)이 확률 hit로 들어옴
+  let cont=0;const splash=q=>{if(!c.hit||rnd()>=c.hit)return;const d=[0,0,0,0,1,1,1,1,2,2,2][Math.floor(rnd()*11)],v=pois(q);cont+=v;if(d===0)w+=v;else if(d===2)m+=v;else{const z=pois(v/2);w+=z;m+=Math.max(0,v-z)}};
+  splash(n*c.vol/2000); // gDNA 2µL 분주 중 튐
+  // 반복 수: 8번 중복 대립유전자 수 d8, 10번 중복 대립유전자 수 d10
+  let hp=null,d8=0,d10=0;if(g!==3&&c.rpt!=='0,0'){hp=c.rpt==='r'?[0,1].map(()=>{const p=rnd();return p<IRE[0]?0:p<IRE[1]?1:2}):c.rpt.split(',').map(Number);d8=hp.filter(v=>v>0).length;d10=hp.filter(v=>v>1).length;if(c.hyp&&d8)w+=pois(n*d8/2)}
+  // 이전 실험 산물: 환경과 시약에 남아 모든 웰에 평균 old 카피씩 유입
+  let past=0;const prev=q=>{if(!c.old)return;const v=pois(q);let z=0;if(v<50)for(let i=0;i<v;i++)z+=rnd()<6/11;else z=Math.min(v,pois(v*6/11));past+=v;w+=z;m+=v-z},left=c.ung?UNG:1;
+  if(c.nest||c.open)prev(c.old*left); // nested: 이전 1차 산물이 1차 반응에, 단일: 개봉한 이전 qPCR 산물이 반응에
+  let U=c.k.map(u=>{const q=u.d===8?d8/2:u.d===10?d10/2:1;return g===3||!q?0:pois(n*q)});
+  // 시약 오염: 같은 로트를 쓴 모든 웰에 같은 출처의 DNA가 유입. gDNA는 유사 단위도 포함, UNG로 분해되지 않음
+  let lot=0;const gd=c.src<2?c.re:0,reag=()=>{if(!c.re)return;const a=c.src===0?pois(c.re):c.src===1?pois(c.re/2):0,b=c.src===2?pois(c.re):c.src===1?pois(c.re/2):0;w+=a;m+=b;lot+=a+b;if(gd)U=U.map((v,j)=>c.k[j].d?v:v+pois(gd))};
+  reag();
+  if(c.nest){ // 1차 PCR: 외부 프라이머로 표적 단위를 먼저 증폭
+    const E1=.95*(1+.01*gauss())*fi;let a=1,S=0,d1=c.dim?pois(seedD(c,DI[c.t.id].o)):0;const K1=U.reduce((q,v,j)=>q+v*c.k[j].o,0);
+    for(let i=1;i<=c.c1;i++){const k=CAP/(CAP+((w+m)*a+K1*S+d1)*3);d1*=1+.9*fi*k;S=S*(1+E1*k)+E1*E1*i*k;a*=1+E1*k}
+    w=pois(w*a*CARRY);m=pois(m*a*CARRY);const D=n*Math.pow(1+E1,c.c1);prev(c.old); // 2차 반응에는 UNG를 쓸 수 없음(1차 산물도 분해됨)
+    splash(D/(1+3*D/CAP)*c.vol/20000); // 1차 산물 20µL 튜브를 열 때 튐
+U=U.map((v,j)=>pois(v*(1+c.k[j].l*E1*c.c1+c.k[j].o*S)*CARRY));reag();
+  }
+  const K=U.reduce((q,v,j)=>q+v*c.k[j].i,0),Kh=U.reduce((q,v,j)=>q+v*c.k[j].i*c.k[j].h,0);let pp=0,ph=0;
+  const N=(g===3?0:n)+gd,off=!N?[]:[...c.t.off,...(d10&&LONG[c.t.id]||[]).map(v=>[...v,d10/2])].map(([len,mm,q=1])=>({a:pois((c.nest?N*CARRY+gd:N)*q),e:E/reach(c.t.len,c.ext)*reach(len,c.ext)*Math.exp(-mm*Math.max(.05,.35*(1+(c.T-60)/8)))}));
+  const x=Math.min(1,c.x*Math.exp(-(c.T-60)*.25)),pb=1/(1+Math.exp(c.T-66)),gain=1+.03*gauss(),F=[],H=[];
+  const di=DI[c.t.id].i;let pd=c.dim?pois(seedD(c,di)):0,syb=99;
+  for(let i=0;i<NC;i++){
+    const s=w+m+pp+pd+off.reduce((a,o)=>a+o.a,0),k=CAP/(CAP+s*3),inj=E*E*(i+1)*k;
+    pp+=pp*E*k+K*inj;ph+=ph*E*k+Kh*inj;
+    w*=1+E*k;m*=1+E*k;pd*=1+.9*f2*k;off.forEach(o=>o.a*=1+o.e*k);
+    const ds=w+m+pp+off.reduce((a,o)=>a+o.a,0)+pd*di.len/c.t.len;if(syb>NC&&ds/(ds+CAP)>.03)syb=i+1; // SYBR라면 보일 신호(길이 비례)
+    const W=w+ph+off.reduce((a,o)=>a+o.a,0),z=v=>v/(v+CAP),tot=z(W+m),r=W+m?W/(W+m):0;
+    F.push(Math.max(0,gain*pb*tot*((1-r)+x*r)+.006*gauss()));H.push(Math.max(0,gain*pb*tot*(r+x*(1-r))+.006*gauss()));
+  }
+  return{g,F,H,sim:pp/(w+m+pp||1),cont,past,lot,I,late,hp,syb,dz:pd/(w+m+pp+pd||1)};
+}
+const call=(f,h)=>{if(Math.hypot(f,h)<.15)return -1;const a=Math.atan2(f,h)*180/Math.PI;return a<25?0:a>65?2:1};
+const ok=(w,c)=>w.g===3?c===-1:c===w.g;
+const svg=(id,s)=>{$(id).innerHTML=s};
+const line=(a,X,Y)=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+function run(){const c=cond();rnd=rng(seed);plate=[];for(let r=0;r<8;r++)for(let k=0;k<12;k++)plate.push(well(k<4?0:k<8?1:k<11?2:3,c));all()}
+const trial=c=>{rnd=rng(seed);let k=0,q=0,no=0,ip=0,dz=0,ys=[];const ct=w=>Math.min(cross(w.F),cross(w.H))+1,A=[],Z=[],G3=[0,0,0],av=a=>a.reduce((p,v)=>p+v,0)/a.length;for(let i=0;i<300;i++){const w=well(i%3,c),e=call(w.F[NC-1],w.H[NC-1]);k+=ok(w,e);no+=e<0;ip+=w.late>=2;dz+=w.dz;q+=w.sim;if(ct(w)<90)A.push(ct(w))}let z=0;for(let i=0;i<200;i++){const w=well(3,c);if(w.syb<=NC)ys.push(w.syb);const e=call(w.F[NC-1],w.H[NC-1]);if(!ok(w,e)){z++;G3[e]++;Z.push(ct(w))}}return{p:k/300,q:q/300,z:z/200,no:no/300,ip:ip/300,dz:dz/300,ys:ys.length/200,yc:ys.length?av(ys):0,G3,d:Z.length&&A.length?av(Z)-av(A):null}};
+const pct=v=>v>0&&v<.001?'0.1% 미만':(v*100).toFixed(v<.1?1:0)+'%';
+const G3N=['정상','이형접합','변이'];
+function compare(){
+  const c=cond(),has=!!NE[c.t.id];$('nb').style.display=has?'':'none';$('c1').disabled=!c.nest;
+  const tu={'3321delA':2,S2554X:7,E2422X:7,S3296X:9}[c.t.id],tn=c.hyp?8:tu;
+  $('rs').innerHTML=(c.rpt==='r'?[0,1,2]:c.rpt.split(',').map(Number)).map(v=>{const L=[];for(let k=1;k<11;k++){L.push([k,k===tn?'t':'']);if(k===8&&v>0||k===10&&v>1)L.push([k,'d'])}return `<div class="flg-r" role="img" aria-label="반복 ${v+10}회 대립유전자">${L.map(q=>`<i class="${q[1]}">${q[0]}</i>`).join('')}</div>`}).join('')+`<p class="sub" style="margin:8px 0 0;font-size:14px">${tn?`주황: 표적이 있는 ${tn}번 단위`:'표적은 반복 구간 뒤에 있음'}${c.rpt==='0,0'?'':', 테두리: 중복된 단위'}</p>`;
+  const dq=(n,d)=>d.g?`${n} ${d.n} ${d.q} (${d.g.toFixed(1)} kcal/mol)`:`${n} 3염기 이상 결합 없음`;
+  $('dx').textContent='가장 강한 3\' 끝 결합: '+dq(has?'내부':'',DI[c.t.id].i).trim()+(has?', '+dq('외부',DI[c.t.id].o):'');
+  $('nx').textContent=has?'':`${c.t.id}는 단일 PCR 설계라 1차 PCR이 없습니다.`;
+  const R=(has?[['단일 PCR',false],['Nested PCR',true]]:[['단일 PCR',false]]).map(([n,v])=>({n,...trial(setup({...c,nest:v}))}));
+  $('cmp').innerHTML=(has?'<h3>1차 PCR 효과: 같은 조건에서의 정답률</h3>'+R.map(z=>`<div class="bar"><span>${z.n}</span><i style="width:${z.p*100}%"></i><b>${Math.round(z.p*100)}%</b></div>`).join(''):'')+`<p>최종 산물 중 유사 반복 단위의 비율: ${R.map(z=>(has?z.n+' ':'')+pct(z.q)).join(', ')} (유전자형마다 100웰 모의)</p>${c.inh||c.dim?`<p>틀린 유전자형: ${R.map(z=>(has?z.n+' ':'')+Math.round((1-z.p-z.no)*100)+'%').join(', ')}. 판정 불가: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.no*100)+'%').join(', ')}</p>`:''}${c.dim?`<p>최종 산물 중 다이머 비율: ${R.map(z=>(has?z.n+' ':'')+pct(z.dz)).join(', ')}</p><p>SYBR로 검출했다면 NTC에 다이머 신호가 나올 비율: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.ys*100)+'%'+(z.ys?` (평균 ${z.yc.toFixed(1)}회)`:'')).join(', ')}</p>`:''}${c.inh?`<p>내부 대조(IPC) 신호가 2회 이상 늦은 검체: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.ip*100)+'%').join(', ')}${has?' (Nested는 2차 반응에 IPC를 넣은 경우)':''}</p>`:''}<p>NTC 양성률: ${R.map(z=>(has?z.n+' ':'')+Math.round(z.z*100)+'%').join(', ')} (200웰 모의)${R.some(z=>z.d!==null)?'. 양성 NTC의 신호는 검체보다 평균 '+R.filter(z=>z.d!==null).map(z=>(has?z.n+' ':'')+Math.max(0,z.d).toFixed(1)+'회').join(', ')+' 늦음':''}</p>`+R.filter(z=>z.z).map(z=>`<p>${has?z.n+' ':''}양성 NTC의 판정: ${G3N.map((n,i)=>n+' '+Math.round(z.G3[i]/z.z/2)+'%').join(', ')}</p>`).join('');
+}
+function plateDraw(){
+  gel();
+  const n=+$('cyc').value-1;$('cycO').textContent=n+1+'회';
+  const cs=plate.map(w=>call(w.F[n],w.H[n]));
+  $('wells').innerHTML=plate.map((w,i)=>{const c=cs[i],bad=n===NC-1&&!ok(w,c),s=Math.min(1,Math.hypot(w.F[n],w.H[n]));
+    return `<button class="w${bad?' bad':''}${w.cont?' ct':''}" data-i="${i}" aria-label="${'ABCDEFGH'[i/12|0]}${i%12+1} ${G[w.g]}, 판정 ${c<0?'없음':G[c]}" style="${c<0?'':`background:color-mix(in srgb,${COL[c]} ${Math.round(30+45*s)}%,#fff);box-shadow:0 0 ${Math.round(12*s)}px color-mix(in srgb,${COL[c]} 45%,transparent)`}">${c<0?(bad?'?':''):L[c]}</button>`}).join('');
+  const e=plate.map(w=>call(w.F[NC-1],w.H[NC-1])),S=plate.map((w,i)=>[w,e[i]]).filter(z=>z[0].g<3),good=S.filter(z=>ok(...z)).length,no=S.filter(z=>z[1]<0).length;
+  $('nums').innerHTML=[[Math.round(good/S.length*100)+'%','40회 후 정답률 (검체 88웰)'],[S.length-good-no+'웰','잘못된 유전자형'],[no+'웰','판정 불가'],[plate.filter((w,i)=>w.g===3&&e[i]>=0).length+'/8','NTC 양성']].map(z=>`<div><b>${z[0]}</b>${z[1]}</div>`).join('');
+}
+const rgba=(c,a)=>`rgba(${c},${Math.max(0,Math.min(1,a))})`,GR={s:'120,226,120',m:'45,165,65',d:'10,92,34'},OR={s:'255,186,120',m:'250,120,50',d:'226,54,4'},PK={s:'255,150,190',m:'238,60,125',d:'214,0,72'},GY={s:'205,203,208',m:'170,168,174',d:'120,118,124'},CC=[GR,OR,PK],hits={};
+function blur(x,X,y,w,s,c,a){const g=x.createLinearGradient(0,y-s*3,0,y+s*3);for(let i=0;i<=10;i++){const z=(i/10-.5)*6;g.addColorStop(i/10,rgba(c,a*Math.exp(-z*z/2)))}x.fillStyle=g;x.fillRect(X,y-s*3,w,s*6)}
+const mark=(x,X,y,w,t,C,s)=>{blur(x,X,y,w,6+14*t,C.s,(s<2.3?.16:.3)*t);blur(x,X,y,w,s*1.5,C.m,.5*t+.06);blur(x,X,y,w,s*.7,C.d,.9*Math.pow(t,.8))};
+const grain=(x,X,y,w,h,C,q)=>{for(let i=0,n=w*h*.07;i<n;i++){x.fillStyle=rgba(C.m,.05+.12*q());x.fillRect(X+q()*w,y+q()*h,1,1)}};
+function prep(id){const c=$(id),W=c.clientWidth,H=c.clientHeight,d=Math.min(3,Math.max(1.5,devicePixelRatio||1));c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);x.font=`300 13px ${getComputedStyle(document.body).fontFamily}`;hits[id]=[];return{x,W,H}}
+const cross=a=>{for(let i=1;i<NC;i++)if(a[i]>=.03)return i+(.03-a[i-1])/(a[i]-a[i-1]);return 99};
+function ruler(x,W,Y,from,to,minor,major,lab,name){x.save();x.strokeStyle=x.fillStyle='#626267';x.lineWidth=.8;x.textAlign='right';for(let v=from;v<=to;v+=minor){const y=Y(v),b=v%major===0||v===from;x.beginPath();x.moveTo(W,y);x.lineTo(W-(b?16:7),y);x.stroke();if(v%lab===0||v===from)x.fillText(v.toLocaleString(),W-21,y+4)}x.fillText(name,W,Y(from)-14);x.restore()}
+function gel(){
+  const{x,W,H}=prep('gel'),n=+$('cyc').value,top=36,rw=54,gap=W<520?8:18,st=(W-rw-gap*3)/12,w=st*.78,Y=c=>top+(H-top-30)*(c-1)/39,X=k=>k*st+gap*(k<4?0:k<8?1:k<11?2:3);
+  for(let k=0;k<12;k++){
+    const ws=Array.from({length:8},(_,r)=>r*12+k),cs=ws.map(i=>call(plate[i].F[n-1],plate[i].H[n-1])),cnt=[0,1,2].map(g=>cs.filter(c=>c===g).length),mj=Math.max(...cnt)?cnt.indexOf(Math.max(...cnt)):-1,C=CC[mj]||GY,q=rng(k*97+5),x0=X(k),sg=c=>ws.reduce((a,i)=>a+Math.hypot(plate[i].F[c],plate[i].H[c]),0)/8;
+    x.save();x.globalCompositeOperation='multiply';x.beginPath();x.rect(x0,top-6,w,Y(n)-top+12);x.clip();
+    const g=x.createLinearGradient(0,Y(1),0,Y(40));for(let c=0;c<NC;c++)g.addColorStop(c/39,rgba(C.s,.12+.75*Math.min(1,Math.max(0,sg(c)-(c?sg(c-1):0))/.075)));x.fillStyle=g;x.fillRect(x0,top-6,w,H);
+    ws.forEach((i,j)=>{const p=plate[i],B=CC[cs[j]]||GY;for(const ch of['H','F']){const cq=cross(p[ch])+1;if(cq>n)continue;const t=Math.min(1,Math.pow(p[ch][NC-1]/.8,.6));mark(x,x0,Y(cq),w,t*.62,B,1+2.2*t);hits.gel.push({x:x0+w/2,w:w/2,y:Y(cq),tip:`${desc(i)}. ${ch==='H'?'HEX':'FAM'} 신호는 ${cq.toFixed(1)}회에 나타남`})}});
+    grain(x,x0,top,w,Y(n)-top,C,q);x.restore();
+    if(W>=520&&k<11){const good=ws.filter((i,j)=>ok(plate[i],cs[j])).length;x.fillStyle='#626267';x.textAlign='center';x.fillText(good+'/8',x0+w/2,H-6)}
+  }
+  x.fillStyle='#131315';x.textAlign='left';[['정상',0],['이형접합',4],['변이',8],['NTC',11]].forEach(z=>x.fillText(z[0],X(z[1]),16));
+  ruler(x,W,Y,1,40,1,10,10,'사이클');
+}
+function tall(x,X0,w,top,h,end,B,C,seed,dim){
+  const Y=a=>top+h*a/4061,ye=Y(end);x.save();x.globalAlpha=dim?.22:1;x.globalCompositeOperation='multiply';x.beginPath();x.rect(X0,top-5,w,ye-top+(end<4061?9:20));x.clip();
+  const g=x.createLinearGradient(0,top,0,ye+18);g.addColorStop(0,rgba(C.s,.12));g.addColorStop(.15,rgba(C.s,.34));g.addColorStop(.7,rgba(C.s,.24));g.addColorStop(1,rgba(C.s,end<4061?.2:0));x.fillStyle=g;x.fillRect(X0,top-5,w,ye-top+30);
+  for(const b of B)mark(x,X0,Y(b.a),w,b.t,C,b.th||.7+3*b.t);grain(x,X0,top,w,ye-top,C,rng(seed));x.globalCompositeOperation='source-over';
+  for(const b of B)if(b.core){const y=Y(b.a);x.fillStyle=rgba(C.d,.85);x.fillRect(X0,y-7,w,14);x.filter='blur(1.4px)';x.fillStyle='rgba(255,248,251,.97)';x.fillRect(X0+3.5,y-3.8,w-7,7.6);x.filter='none'}
+  x.restore();return Y}
+const side=(x,X0,w,y,t,on)=>{x.save();x.translate(X0+w/2+4,y);x.rotate(-Math.PI/2);x.fillStyle=on?'#131315':'#8a8a90';x.textAlign='left';x.fillText(t,0,0);x.restore()};
+function prot(){
+  const{x,W,H}=prep('prot'),cur=$('target').value,top=74,h=H-top-24,mx=Math.max(...HIS),L=[null,'K4022X','S3296X','S2554X','E2422X','3321delA'],st=(W-60)/6,w=st*.76;let Y;
+  L.forEach((v,i)=>{const end=v?VS[v].stop-1:4061,B=HIS.map((c,j)=>({a:(j+.5)*15,t:Math.pow(c/mx,2.6),th:1+1.2*c/mx,tip:`${v||'정상'}: ${Math.round((j+.5)*15).toLocaleString()}번 부근 15개 중 히스티딘 ${c}개`})).filter(b=>b.a<end&&b.t>.08);if(v)B.push({a:end,t:1,th:2.4,tip:`${v}: ${VS[v].stop.toLocaleString()}번에서 합성 정지`});
+    const on=!v||v===cur,X0=i*st;Y=tall(x,X0,w,top,h,end,B,OR,i*31+7,!on);side(x,X0,w,top-12,v||'정상',on);B.forEach(b=>hits.prot.push({x:X0+w/2,w:w/2,y:Y(b.a),tip:b.tip}))});
+  ruler(x,W,a=>top+h*a/4061,0,4000,100,500,1000,'아미노산');
+  $('mb').innerHTML=L.slice(1).reverse().map(v=>`<tr aria-selected="${v===cur}"><td>${((VS[v].stop-1)/40.61).toFixed(1)}%</td><td><button data-t="${v}" aria-pressed="${v===cur}">${v}</button></td><td>${(T.find(t=>t.id===v).q*100).toFixed(2)}%</td></tr>`).join('');
+  $('mb').onclick=e=>{const b=e.target.closest('button');if(b){const v=b.dataset.t;pick(v);$('mb').querySelector(`[data-t="${v}"]`).focus({preventScroll:true})}};
+}
+function sim(){
+  const{x,W,H}=prep('sim'),cur=$('target').value,top=96,h=H-top-24,mm=(a,b)=>[...a].filter((c,i)=>c!==b[i]).length,L=[];
+  for(const t of T)L.push({v:t.id,n:t.id,C:GR,B:RU[t.id].rows.map(z=>({a:z.aa,t:z.own?1:Math.pow((z.id-74)/26,1.7),core:z.own,tip:z.own?`${t.id}: 표적 단위`:`${t.id}: ${z.aa.toLocaleString()}번 단위와 ${z.id}% 같음`}))});
+  for(const t of T.filter(t=>NE[t.id]))for(const[k,l]of[[['F','R'],'안쪽'],[['X','Y'],'외부']]){const p=l==='안쪽'?[t.F,t.R]:[NE[t.id].F,NE[t.id].R];L.push({v:t.id,n:t.id+' '+l,C:PK,B:RU[t.id].rows.map(z=>{const d=mm(z[k[0]],p[0])+mm(z[k[1]],p[1]);return{a:z.aa,t:z.own?1:Math.exp(-.42*d),core:z.own,tip:z.own?`${t.id} ${l}: 표적 단위`:`${t.id} ${l}: ${z.aa.toLocaleString()}번 단위와 불일치 ${d}개`}})})}
+  const gap=W<520?8:26,st=(W-60-gap)/9,w=st*.76;
+  L.forEach((l,i)=>{const X0=i*st+(i>4?gap:0),on=l.v===cur,Y=tall(x,X0,w,top,h,4061,l.B,l.C,i*53+3,!on&&!(i>4&&!NE[cur]));side(x,X0,w,top-12,l.n,on);l.B.forEach(b=>hits.sim.push({x:X0+w/2,w:w/2,y:Y(b.a),tip:b.tip}))});
+  ruler(x,W,a=>top+h*a/4061,0,4000,100,500,1000,'아미노산');
+}
+for(const[id,o]of[['gel','gi'],['prot','pt'],['sim','mt']]){const c=$(id),base=$(o).textContent;c.onpointermove=c.onpointerdown=e=>{const z=c.getBoundingClientRect(),px=e.clientX-z.left,py=e.clientY-z.top,b=hits[id].filter(h=>Math.abs(h.x-px)<=h.w+2).sort((p,q)=>Math.abs(p.y-py)-Math.abs(q.y-py))[0];c.title=b&&Math.abs(b.y-py)<12?b.tip:'';$(o).textContent=c.title||base}}
+const mean=(g,k)=>{const p=plate.filter(w=>w.g===g);return Array.from({length:NC},(_,i)=>p.reduce((a,w)=>a+w[k][i],0)/p.length)};
+function curve(id,k){
+  const W=$(id).clientWidth||400,H=230,l=34,b=30,X=i=>l+(W-l-70)*i/(NC-1),Y=v=>H-b-(H-b-12)*v/1.15,cur=+$('cyc').value;
+  let s=[0,.5,1].map(v=>`<line x1="${l}" x2="${W-70}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v)+4}">${v}</text>`).join('')+[1,10,20,30,40].map(v=>`<text x="${X(v-1)}" y="${H-8}" text-anchor="middle">${v}</text>`).join('');
+  const M=G.map((_,g)=>mean(g,k)),ys=M.map((a,g)=>({g,y:Y(a[NC-1])})).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<4;i++)ys[i].y=Math.max(ys[i].y,ys[i-1].y+16);const over=ys[3].y-(H-b+4);if(over>0)for(let i=3,lim=H-b+4;i>=0;i--,lim-=16)ys[i].y=Math.min(ys[i].y,lim);
+  s+=M.map((a,g)=>`<path d="${line(a.slice(0,cur),X,Y)}" fill="none" stroke="${COL[g]}" stroke-width="2"${g===3?' stroke-dasharray="4 4"':''}/>`).join('')+ys.map(o=>`<text class="t" x="${W-62}" y="${o.y+4}">${G[o.g]}</text>`).join('');
+  svg(id,s+`<line class="ch" y1="8" y2="${H-b}" stroke="var(--ink)" visibility="hidden"/>`);
+  $(id).onpointermove=e=>{const x=e.clientX-$(id).getBoundingClientRect().left,i=Math.max(0,Math.min(NC-1,Math.round((x-l)/(W-l-70)*(NC-1)))),h=$(id).querySelector('.ch');h.setAttribute('x1',X(i));h.setAttribute('x2',X(i));h.setAttribute('visibility','visible');$('ct').textContent=`${k==='F'?'FAM':'HEX'} ${i+1}회: `+M.map((a,g)=>`${G[g]} ${a[i].toFixed(2)}`).join(', ')};
+  $(id).onpointerleave=()=>$(id).querySelector('.ch').setAttribute('visibility','hidden');
+}
+function cluster(){
+  const W=$('clu').clientWidth||400,H=470,l=36,b=44,n=+$('cyc').value-1,m=1.2,sz=Math.min(W-l-10,H-b-10),X=v=>l+sz*v/m,Y=v=>10+sz-sz*v/m;
+  const ray=d=>{const t=Math.tan(d*Math.PI/180),x=t<1?m:m/t,y=t<1?m*t:m;return `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(y)}" stroke="var(--mut)" stroke-dasharray="5 5"/>`};
+  let s=[0,.5,1].map(v=>`<line x1="${l}" x2="${l+sz}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v)+4}">${v}</text><text x="${X(v)}" y="${Y(0)+20}" text-anchor="middle">${v}</text>`).join('')+ray(25)+ray(65)+`<text x="${X(m)}" y="${Y(0)+38}" text-anchor="end">HEX (정상) →</text><text x="${l+4}" y="8">↑ FAM (변이)</text>`;
+  s+=plate.map((w,i)=>{const x=X(Math.min(m,w.H[n])),y=Y(Math.min(m,w.F[n])),c=`fill="${COL[w.g]}" stroke="var(--bg)" stroke-width="1.5" data-i="${i}"`;return w.g===0?`<circle cx="${x}" cy="${y}" r="6" ${c}/>`:w.g===1?`<path d="M${x} ${y-7}l7 7l-7 7l-7-7z" ${c}/>`:w.g===2?`<path d="M${x} ${y-7}l7 12h-14z" ${c}/>`:`<rect x="${x-5}" y="${y-5}" width="10" height="10" ${c}/>`}).join('');
+  s+=[[.75,.17,'정상 ●'],[.86,.94,'이형접합 ◆'],[.2,1.13,'변이 ▲']].map(z=>`<text class="t" x="${X(z[0])}" y="${Y(z[1])}">${z[2]}</text>`).join('');
+  svg('clu',s);$('clu').onpointerover=e=>{const i=e.target.dataset?.i;if(i)$('st').textContent=desc(+i)};
+}
+const desc=i=>{const w=plate[i],n=+$('cyc').value-1,c=call(w.F[n],w.H[n]);return `${'ABCDEFGH'[i/12|0]}${i%12+1}: 실제 ${G[w.g]}, ${n+1}회 판정 ${c<0?'없음':G[c]} (FAM ${w.F[n].toFixed(2)}, HEX ${w.H[n].toFixed(2)})${w.cont?`, 오염 ${w.cont.toLocaleString()}카피 유입`:''}${w.past?`, 이전 산물 ${w.past.toLocaleString()}카피`:''}${w.lot?`, 시약 DNA ${w.lot.toLocaleString()}카피`:''}${w.I?`, 저해물질 ${w.I.toFixed(1)}`:''}${w.hp?`, 반복 ${w.hp.map(v=>v+10).join('/')}회`:''}`};
+let LD=[];
+function lodCalc(){const c=cond();rnd=rng(99);LD=[.01,.03,.1,.3,1,3,10].map(ng=>{return{ng,p:Math.min(...[0,1,2].map(g=>{let k=0;for(let i=0;i<200;i++){const w=well(g,{...c,ng});if(ok(w,call(w.F[NC-1],w.H[NC-1])))k++}return k/200}))}})}
+function lod(){
+  const W=$('lod').clientWidth||600,H=280,l=46,b=46,bw=(W-l)/LD.length,Y=v=>H-b-(H-b-24)*v;
+  svg('lod','<defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a5c22"/><stop offset=".05" stop-color="#2da541"/><stop offset=".3" stop-color="#78e278" stop-opacity=".6"/><stop offset="1" stop-color="#78e278" stop-opacity=".12"/></linearGradient></defs>'+[0,.5].map(v=>`<line x1="${l}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" opacity=".25"/><text x="0" y="${Y(v)+4}" class="t">${v*100}%</text>`).join('')+LD.map((d,i)=>`<path d="M${l+i*bw+bw*.2} ${Y(0)}V${Y(d.p)}h${bw*.6}V${Y(0)}z" fill="url(#lg)"/><text class="t" text-anchor="middle" x="${l+(i+.5)*bw}" y="${Y(d.p)-6}">${Math.round(d.p*100)}</text><text class="t" text-anchor="middle" x="${l+(i+.5)*bw}" y="${H-26}">${d.ng}</text>`).join('')+`<line x1="${l}" x2="${W}" y1="${Y(.95)}" y2="${Y(.95)}" stroke="var(--var)" stroke-width="2" stroke-dasharray="6 4"/><text class="t" x="0" y="${Y(.95)+4}">95%</text><text class="t" x="${W}" y="${H-4}" text-anchor="end">DNA (ng)</text>`);
+  let q=null;for(let i=LD.length-1;i>=0&&LD[i].p>=.95;i--)q=LD[i];$('lt').textContent=q?`이 조건의 모의 검출한계는 ${q.ng}ng입니다 (${cond().dil>1?'희석 전 ':''}반수체 게놈 약 ${Math.round(q.ng*1000/3.3)}카피).`:'이 조건에서는 10ng에서도 95%에 도달하지 못합니다.';
+}
+function map(){
+  const t=cond().t,W=$('map').clientWidth||600,X=v=>W*v/t.len,B=(a,n,y,c)=>`<rect x="${X(a)}" y="${y}" width="${X(n)}" height="16" rx="3" fill="${c}"/>`;
+  svg('map',`<line x1="0" x2="${W}" y1="80" y2="80" stroke="var(--ink)" stroke-width="3"/>`+B(0,t.fl,56,'var(--ink)')+B(t.len-t.rl,t.rl,88,'var(--ink)')+B(t.p,t.pl,t.strand==='+'?56:88,'var(--het)')+`<line x1="${X(t.v+.5)}" x2="${X(t.v+.5)}" y1="34" y2="112" stroke="var(--var)" stroke-width="3"/><text class="t" x="0" y="48">F →</text><text class="t" x="${W}" y="122" text-anchor="end">← R</text><text class="t" x="${X(t.v)}" y="26" text-anchor="middle">변이 위치</text><text class="t" x="${X(t.p+t.pl/2)}" y="${t.strand==='+'?130:140}" text-anchor="middle">프로브 (${t.strand==='+'?'+':'−'} 가닥)</text>`);
+  $('seq').innerHTML=[['위치','chr1:'+t.pos+' (GRCh38)'],['F',t.F],['R',t.R],...(NE[t.id]?[['외부 F',NE[t.id].F],['외부 R',NE[t.id].R]]:[]),['정상 HEX',t.wt],['변이 FAM',t.mut]].map(z=>`<dt>${z[0]}</dt><dd><code>${z[1]}</code></dd>`).join('');
+  const A=[[t.len,'표적 산물'],...t.off.map(o=>[o[0],`비특이, 불일치 ${o[1]}`])],mx=2200;
+  $('off').innerHTML=A.map(a=>`<div class="bar"><span>${a[1]}</span><i style="width:${a[0]/mx*100}%"></i><b>${a[0].toLocaleString()}bp</b></div>`).join('')+(t.off.length?'':'<p class="sub">가상 PCR에서 비특이 산물이 나오지 않았습니다.</p>');
+}
+const pick=id=>{if($('target').value!==id){$('target').value=id;$('target').onchange()}};
+function gene(){
+  const W=$('gene').clientWidth||600,cur=$('target').value,g0=152325239,g1=152302165,X=p=>W*(g0-p)/(g0-g1),P=a=>W*a/4061,nar=W<520;
+  let s=`<text class="t" x="0" y="14">유전자 (약 23,000염기)</text><line x1="0" x2="${W}" y1="42" y2="42" stroke="var(--mut)" stroke-width="2"/>`+[[152325239,152325189],[152315477,152315319],[152314747,152302165]].map((e,i)=>`<rect x="${X(e[0])}" y="30" width="${Math.max(3,X(e[1])-X(e[0]))}" height="24" rx="2" fill="var(--ink)"/><text x="${i<2?X(e[0]):(X(e[0])+X(e[1]))/2}" y="72" text-anchor="${i===0?'start':i===1?'end':'middle'}">${i===2?(nar?'엑손 3 (변이 5종)':'엑손 3: 변이 5종이 모두 여기 있음'):'엑손 '+(i+1)}</text>`).join('');
+  s+=`<path d="M${X(152314747)} 82L0 138H${W}L${X(152302700)} 82z" fill="var(--empty)"/><text class="t" x="0" y="132">단백질 (4,061개 아미노산)</text><rect x="0" y="146" width="${W}" height="44" rx="4" fill="var(--band)"/>`+RP.map(a=>`<rect x="${P(a[0])}" y="146" width="${P(a[1]-a[0])}" height="44" fill="var(--ink)" opacity=".38"/>`).join('');
+  s+=T.map((t,i)=>{const v=VS[t.id],x=P(v.aa),on=t.id===cur,y=[232,232,262,232,262][['3321delA','E2422X','S2554X','S3296X','K4022X'].indexOf(t.id)],an=x>W-60||t.id==='E2422X'?'end':'middle';
+    return `<g data-t="${t.id}"><rect x="${Math.min(W-90,x-45)}" y="140" width="90" height="${y-116}" fill="transparent"/><line x1="${x}" x2="${x}" y1="140" y2="${y-14}" stroke="var(--var)" stroke-width="${on?5:2.5}"/><text class="t" x="${x}" y="${y+2}" text-anchor="${an}" style="font-weight:${on?700:500};${on?'text-decoration:underline':''}">${t.id}</text><text x="${x}" y="${y+18}" text-anchor="${an}">${v.aa.toLocaleString()}번</text></g>`}).join('');
+  svg('gene',s+`<text x="0" y="318">선택: ${cur}, 단백질 ${VS[cur].aa.toLocaleString()}번 위치</text>`);
+  $('gene').onclick=e=>{const g=e.target.closest('g');if(g)pick(g.dataset.t)};
+}
+function seqs(){
+  const t=cond().t,v=VS[t.id],del=!v.alt,n=v.w.length/3,ci=Math.floor(v.vi/3),cut=v.stop-1;
+  $('vb').innerHTML=T.map(z=>`<button data-t="${z.id}" aria-pressed="${z.id===t.id}">${z.id}</button>`).join('');
+  $('vb').onclick=e=>{const b=e.target.closest('button');if(b){pick(b.dataset.t);$('vb').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+  $('vt').textContent=del?`c.${v.c}번 염기 ${v.ref} 하나가 빠져 뒤의 읽기 틀이 한 칸씩 밀립니다. 그 결과 아미노산이 달라지다가 ${v.stop.toLocaleString()}번에서 합성이 멈춥니다.`:`c.${v.c.toLocaleString()}번 염기가 ${v.ref}에서 ${v.alt}로 바뀝니다. 그 결과 ${v.aa.toLocaleString()}번 아미노산(${AA[v.wa[ci]]})의 암호가 정지 신호로 바뀌어 합성이 멈춥니다.`;
+  const am=a=>a==='*'?'<span class="stop">정지</span>':`<span>${a?AA[a]:'없음'}</span>`;
+  $('cods').innerHTML=Array.from({length:n},(_,i)=>{const w=v.w.slice(i*3,i*3+3),m=v.m.slice(i*3,i*3+3),hw=[...w].map((c,j)=>i*3+j===v.vi?`<mark>${c}</mark>`:c).join(''),hm=del?m:[...m].map((c,j)=>i*3+j===v.vi?`<mark>${c}</mark>`:c).join('');
+    return `<div class="cod${i===ci?' diff':''}"><small>${v.from_+i}번</small><small>정상</small><b>${hw}</b>${am(v.wa[i])}<hr><small>변이</small><b>${m?hm:'···'}</b>${am(v.ma[i])}</div>`}).join('');
+  $('plen').innerHTML=[['정상',4061],['변이',cut]].map(a=>`<div class="bar"><span>${a[0]}</span><i style="width:${a[1]/4061*100}%"></i><b>${a[1].toLocaleString()}개</b></div>`).join('')+`<p style="margin-top:8px">정상 길이의 ${(cut/40.61).toFixed(1)}%에서 끝나며, 뒤쪽 ${(4061-cut).toLocaleString()}개 아미노산이 만들어지지 않습니다.</p>`;
+}
+let part='F';
+function reps(){
+  const t=cond().t,u=RU[t.id],ne=NE[t.id],q={F:t.F,R:t.R,P:t.wt,...(ne?{X:ne.F,Y:ne.R}:{})},N=ne?{X:'외부 F (1차)',Y:'외부 R (1차)',F:'안쪽 F (2차)',R:'안쪽 R (2차)',P:'정상 프로브'}:{F:'F 프라이머',R:'R 프라이머',P:'정상 프로브'},mm=(a,b)=>[...a].filter((c,i)=>c!==b[i]).length,O=u.rows.filter(z=>!z.own),pr=part!=='P';
+  if(!q[part]){part='F';return reps()}
+  $('rb').innerHTML=Object.keys(N).map(k=>`<button data-k="${k}" aria-pressed="${k===part}">${N[k]}</button>`).join('');
+  $('rb').onclick=e=>{const b=e.target.closest('button');if(b){part=b.dataset.k;reps();$('rb').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+  $('rh').textContent=O.length?`${t.id}의 증폭 구간과 75% 이상 같은 반복 단위가 ${O.length}개 있습니다. 가장 비슷한 단위는 ${u.max}%가 같습니다.`:`${t.id}의 증폭 구간은 고유합니다. 다른 반복 단위의 같은 자리와는 많아야 ${u.max}%만 같습니다.`;
+  $('rep').innerHTML=`<div class="rr h" role="row"><span>위치</span><span class="sq">서열</span><span>불일치</span><span>${pr?"3' 끝":'프로브'}</span><span>구간 일치</span></div>`+u.rows.map(z=>{const d=mm(z[part],q[part]),e=z[part].at(-1)===q[part].at(-1);
+    return `<div class="rr${z.own?' own':''}" role="row"><span>${z.aa.toLocaleString()}번</span><span class="sq">${[...z[part]].map((c,i)=>`<i${c!==q[part][i]?' class="x"':''}>${c}</i>`).join('')}</span><span>${z.own?'표적':d+'개'}</span><span>${z.own?'':pr?(e?'같음, 주의':'다름'):(d?'다름':'같음, 결합')}</span><span>${z.id}%</span></div>`}).join('');
+  if(!O.length){$('rt').textContent='프라이머 두 개가 모두 고유 서열에 있어 반복 단위 간 비특이 증폭 위험이 가장 낮습니다.';return}
+  const k=O.map(z=>({aa:z.aa,f:mm(z.F,t.F),r:mm(z.R,t.R),e:(z.F.at(-1)===t.F.at(-1))+(z.R.at(-1)===t.R.at(-1))})),m=Math.min(...k.map(z=>z.f+z.r)),w=k.filter(z=>z.f+z.r===m);
+  if(ne){$('rt').innerHTML=`<b>Nested PCR로 재설계한 표적입니다.</b> 안쪽 프라이머만 쓰면 유사 단위와의 불일치가 합쳐서 ${m}개뿐입니다. 외부 쌍은 모든 유사 단위에서 최소 ${ne.min}개가 다르고 적어도 한쪽 3\' 끝이 달라, ${ne.len.toLocaleString()}bp 1차 산물에서 표적 단위를 먼저 골라냅니다. 계산상의 결과이므로 산물 시퀀싱으로 확인해야 합니다.`;return}
+  $('rt').innerHTML=`<b>가장 주의할 단위: ${w.map(z=>z.aa.toLocaleString()+'번').join(', ')}.</b> 두 프라이머의 불일치를 합쳐도 ${m}개뿐입니다${m<=2?'. 3\' 끝 불일치 하나로는 증폭이 완전히 막히지 않을 수 있고, 산물 길이도 표적과 거의 같아 전기영동으로 구분되지 않습니다. 산물 시퀀싱이 꼭 필요합니다.':'. 표적과 비슷한 길이의 산물이 생길 수 있으므로 산물 시퀀싱으로 확인하세요.'}`;
+}
+function need(){
+  const k=+$('want').value,r=+$('rich').value;$('wantO').textContent=k+'명';$('richO').textContent=r+'배';
+  const A=T.map(t=>[t.id,Math.ceil(k/Math.min(1,2*t.q*(1-t.q)*r))]),mx=Math.max(...A.map(a=>a[1]));
+  $('need').innerHTML=A.map(a=>`<div class="bar"><span>${a[0]}</span><i style="width:${a[1]/mx*100}%"></i><b>${a[1].toLocaleString()}명</b></div>`).join('');
+  $('ci').textContent=`보인자 ${k}명이 모두 맞게 나와도 양성 일치율의 95% 신뢰하한은 ${Math.round(100*Math.pow(.05,1/k))}%입니다 (단측).`;
+}
+let shown='';
+const charts=()=>{curve('fam','F');curve('hex','H');cluster();lod();map();gene();gel();prot();sim();shown=$('target').value};
+const update=()=>{plateDraw();curve('fam','F');curve('hex','H');cluster();lod();if(shown!==$('target').value){map();gene();prot();sim();shown=$('target').value}};
+function all(){const c=cond();$('dnaO').textContent=(c.ng<1?c.ng.toFixed(2):c.ng.toFixed(1))+'ng';$('tempO').textContent=c.T+'°C';$('extO').textContent=c.ext+'초';$('crossO').textContent=Math.round(c.x*100)+'%';$('s3O').textContent=Math.round(c.s3*100)+'%';$('c1O').textContent=c.c1+'회';$('hitO').textContent=Math.round(c.hit*100)+'%';$('dimO').textContent=c.dim?Math.round(c.dim).toLocaleString():'없음';$('inhO').textContent=c.inh?c.inh.toFixed(1):'없음';$('dilO').textContent=c.dil>1?Math.round(c.dil)+'배':'없음';$('reO').textContent=c.re?Math.round(c.re).toLocaleString()+'카피':'없음';$('oldO').textContent=c.old?Math.round(c.old).toLocaleString()+'카피':'없음';$('volO').textContent=+c.vol.toPrecision(1)+'nL';lodCalc();compare();update();seqs();reps();need()}
+const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='증폭 재생'};
+const tick=()=>{plateDraw();curve('fam','F');curve('hex','H');cluster()};
+$('target').innerHTML=T.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+$('target').onchange=()=>{$('cross').value=cond().t.x*100;run()};
+for(const i of['nest','open','ung','src','bsa','hot','rpt','hyp'])$(i).onchange=run;
+for(const i of['dna','temp','ext','cross','s3','c1','hit','vol','old','re','inh','dil','dim'])$(i).oninput=run;
+for(const i of['want','rich'])$(i).oninput=need;
+$('cyc').oninput=()=>{stop();tick()};
+$('again').onclick=()=>{seed=seed*31+17|0;run()};
+$('play').onclick=()=>{if(timer)return stop();if(matchMedia('(prefers-reduced-motion:reduce)').matches){$('cyc').value=40;return tick()}$('cyc').value=1;$('play').textContent='멈춤';timer=setInterval(()=>{tick();if(+$('cyc').value>=40)return stop();$('cyc').value=+$('cyc').value+1},110)};
+const set=(d,t,e,p=5,nest=true,hit=0,vol=0,old=-.5,re=-.5,inh=0,dim=1.5)=>{stop();$('rpt').value='0,0';$('hyp').checked=false;$('dim').value=dim;$('hot').checked=true;$('inh').value=inh;$('dil').value=0;$('bsa').checked=false;$('re').value=re;$('src').value=0;$('old').value=old;$('open').checked=$('ung').checked=false;$('hit').value=hit;$('vol').value=vol;$('s3').value=p;$('c1').value=18;$('nest').checked=nest;$('cyc').value=40;$('dna').value=d;$('temp').value=t;$('ext').value=e;$('cross').value=cond().t.x*100;run()};
+$('reset').onclick=()=>set(1,60,45);$('low').onclick=()=>set(-2,60,45);
+$('cold').onclick=()=>{$('target').value='3321delA';set(1,54,45)};$('long').onclick=()=>{$('target').value='E2422X';set(1,60,180,5,false)};
+$('dirty').onclick=()=>{$('target').value='E2422X';set(1,60,45,5,true,30,0)};
+$('past').onclick=()=>{$('target').value='E2422X';set(1,60,45,5,true,0,0,2)};
+$('reag').onclick=()=>{$('target').value='E2422X';set(-1,60,45,5,true,0,0,-.5,1)};
+$('inhib').onclick=()=>{$('target').value='E2422X';set(1,60,45,5,true,0,0,-.5,-.5,3)};
+$('dimer').onclick=()=>{$('target').value='E2422X';set(-1,60,45,5,false,0,0,-.5,-.5,0,4);$('hot').checked=false;run()};
+$('rep12').onclick=()=>{$('target').value='E2422X';set(1,60,45,7,false);$('rpt').value='2,2';run()};
+$('weak').onclick=()=>{$('target').value='E2422X';set(1,60,45,40,false)};
+$('wells').onclick=e=>{const b=e.target.closest('.w');if(b)$('info').textContent=desc(+b.dataset.i)};
+$('wells').onpointerover=e=>{const b=e.target.closest('.w');if(b)$('info').textContent=desc(+b.dataset.i)};
+run();document.fonts?.ready.then(charts);
+let lw=0;const ro=new ResizeObserver(()=>{if(innerWidth!==lw){lw=innerWidth;charts()}});ro.observe(document.body);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
