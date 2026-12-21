@@ -1,0 +1,199 @@
+// Software verification (plan stage V0): regression, unit and property tests of the engine.
+// These tests check that the code does what the model description says. They say nothing
+// about agreement with real qPCR data.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const HT = require('../src/engine.js');
+const scenarios = require('./scenarios.js');
+const golden = require('./fixtures/legacy-golden.json');
+const { T, NE, SN } = HT.data;
+const NC = HT.PARAMS.NC;
+
+const build = (s, extra = {}) => {
+  const t = T.find(x => x.id === s.target), c = { ...scenarios.defaults(t, NE), ...s.over, ...extra };
+  if (s.snp) c.sv = SN[t.id].v.find(z => z[1] === s.snp);
+  return HT.setup(c);
+};
+const run8 = (s, extra) => { const c = build(s, extra); HT.seed(s.seed || 7); return Array.from({ length: 8 }, (_, i) => HT.well(i % 4, c)); };
+const LEGACY = { offProbe: 1, hrProbe: false };
+
+test('regression: engine reproduces the pre-refactor model exactly with the v0.2.0 corrections off', () => {
+  for (const [name, s] of Object.entries(scenarios)) {
+    const W = run8(s, LEGACY);
+    W.forEach((w, i) => {
+      const g = golden[name][i];
+      assert.deepEqual(w.F, g.F, `${name} well ${i} FAM`);
+      assert.deepEqual(w.H, g.H, `${name} well ${i} HEX`);
+      assert.equal(w.sim, g.sim); assert.equal(w.cont, g.cont); assert.equal(w.lot, g.lot); assert.equal(w.hz, g.hz);
+    });
+  }
+});
+
+test('reproducibility: same seed and inputs give identical output, different seed differs', () => {
+  const c = HT.condition('E2422X');
+  const a = HT.plate(c, 7), b = HT.plate(c, 7), d = HT.plate(c, 8);
+  assert.deepEqual(a, b);
+  assert.notDeepEqual(a.map(w => w.F), d.map(w => w.F));
+});
+
+test('property: curves are finite, non-negative and bounded in every scenario, including extremes', () => {
+  const extremes = {
+    max_everything: { target: 'E2422X', over: { ng: 31.6, T: 54, ext: 180, s3: .5, c1: 25, hit: .6, vol: 100, old: 1e5, re: 1e4, src: 1, inh: 10, dim: 1e6, hot: false, rpt: 'r', hyp: true, hm: 0, hq: true, e1: 180, x: .5 } },
+    min_everything: { target: '3321delA', over: { ng: .01, T: 66, ext: 15, s3: 0, c1: 8, e1: 20, x: 0, dil: 100 } },
+    single_saturated: { target: 'S3296X', over: { ng: 31.6, old: 1e5, open: true, re: 1e4, src: 2 } },
+  };
+  for (const [name, s] of Object.entries({ ...scenarios, ...extremes })) for (const extra of [{}, LEGACY]) {
+    for (const w of run8(s, extra)) {
+      for (const v of [...w.F, ...w.H]) assert.ok(Number.isFinite(v) && v >= 0 && v <= 1.5, `${name}: fluorescence ${v}`);
+      for (const k of ['sim', 'dz', 'hz', 'lpz']) assert.ok(Number.isFinite(w[k]) && w[k] >= 0 && w[k] <= 1, `${name}: ${k}=${w[k]}`);
+      for (const k of ['cont', 'past', 'lot']) assert.ok(Number.isInteger(w[k]) && w[k] >= 0, `${name}: ${k}=${w[k]}`);
+    }
+  }
+});
+
+test('no-template control without contamination stays at baseline and is not called', () => {
+  for (const t of T) {
+    const c = HT.condition(t.id); HT.seed(3);
+    for (let i = 0; i < 50; i++) { const w = HT.well(3, c); assert.equal(HT.endCall(w), -1); assert.equal(HT.firstCq(w), null); assert.ok(Math.max(...w.F, ...w.H) < .05); }
+  }
+});
+
+test('default conditions call clean samples correctly for every target', () => {
+  for (const t of T) { const r = HT.trial(HT.condition(t.id), 7); assert.ok(r.p >= .99, `${t.id}: accuracy ${r.p}`); assert.equal(r.z, 0); }
+});
+
+test('channel symmetry: WT and Mut homozygotes mirror each other when no asymmetric source is present', () => {
+  // K4022X has no paralogous units, off-target products or nested step in the model
+  const c = HT.condition('K4022X'), mean = (g, ch) => { HT.seed(11); let s = 0; for (let i = 0; i < 300; i++) s += HT.well(g, c)[ch][NC - 1]; return s / 300; };
+  assert.ok(Math.abs(mean(0, 'H') - mean(2, 'F')) < .01);
+  assert.ok(Math.abs(mean(0, 'F') - mean(2, 'H')) < .01);
+  const het = (() => { HT.seed(11); let f = 0, h = 0; for (let i = 0; i < 300; i++) { const w = HT.well(1, c); f += w.F[NC - 1]; h += w.H[NC - 1]; } return [f / 300, h / 300]; })();
+  assert.ok(Math.abs(het[0] - het[1]) < .02);
+});
+
+test('dilution series: a 10-fold input change shifts Cq by ln(10)/ln(1+E), the closed form for exponential growth', () => {
+  const E = .98 / (1 + Math.exp(60 - 64)) * HT.reach(146, 45), expected = Math.log(10) / Math.log(1 + E);
+  const meanCq = ng => { const c = HT.condition('K4022X', { ng }); HT.seed(5); let s = 0; for (let i = 0; i < 200; i++) s += HT.cq(HT.well(0, c).H); return s / 200; };
+  const d1 = meanCq(1) - meanCq(10), d2 = meanCq(.1) - meanCq(1);
+  assert.ok(Math.abs(d1 - expected) < .08 * expected, `delta Cq ${d1} vs ${expected}`);
+  assert.ok(Math.abs(d2 - expected) < .08 * expected, `delta Cq ${d2} vs ${expected}`);
+});
+
+test('sampling: Poisson and Gaussian generators have the right moments in both regimes', () => {
+  HT.seed(1);
+  for (const lam of [.5, 5, 49, 51, 400]) {
+    let s = 0, s2 = 0; const n = 40000; for (let i = 0; i < n; i++) { const v = HT.pois(lam); assert.ok(Number.isInteger(v) && v >= 0); s += v; s2 += v * v; }
+    const m = s / n, v = s2 / n - m * m;
+    assert.ok(Math.abs(m - lam) < 4 * Math.sqrt(lam / n) + .01, `mean at ${lam}: ${m}`);
+    assert.ok(Math.abs(v / lam - 1) < .06, `variance at ${lam}: ${v}`);
+  }
+  let s = 0, s2 = 0; for (let i = 0; i < 40000; i++) { const v = HT.gauss(); s += v; s2 += v * v; }
+  assert.ok(Math.abs(s / 40000) < .02 && Math.abs(s2 / 40000 - 1) < .03);
+});
+
+test('low input: heterozygous allele drop-out appears at 0.01 ng and accuracy falls', () => {
+  const r = HT.trial(HT.condition('K4022X', { ng: .01 }), 7);
+  assert.ok(r.byGenotype[1].p < .9, `het accuracy ${r.byGenotype[1].p}`);
+  assert.ok(r.byGenotype[1].p < r.byGenotype[0].p);
+});
+
+test('P0-1: generic off-target products compete for amplification but give probe signal only via offProbe', () => {
+  const s = scenarios.long_ext_E2422X_single;
+  const meanH = extra => { const c = build(s, extra); HT.seed(21); let h = 0; for (let i = 0; i < 100; i++) h += HT.well(2, c).H[NC - 1]; return h / 100; };
+  const off0 = meanH({ offProbe: 0, hrProbe: false }), off1 = meanH(LEGACY);
+  assert.ok(off1 > off0 + .05, `HEX in Mut wells: legacy ${off1} vs corrected ${off0}`);
+  // competition is unchanged: the off-target product still lowers the plateau of the true signal
+  const meanF = over => { const c = build({ target: 'E2422X', over: { nest: false, ...over } }, { offProbe: 0 }); HT.seed(21); let f = 0; for (let i = 0; i < 100; i++) f += HT.well(2, c).F[NC - 1]; return f / 100; };
+  assert.ok(meanF({ ext: 180 }) < meanF({ ext: 45 }) - .02);
+});
+
+test('P0-1: HRNR contributes probe signal according to its real probe mismatches, per channel', () => {
+  for (const t of T) {
+    const hv = HT.data.HR[t.id];
+    assert.ok(Math.exp(-.8 * hv.p[0]) < .05 && Math.exp(-.8 * hv.p[1]) < .05, 'real HRNR probe coefficients are small');
+  }
+  // With the real sequences the effect on calls is negligible; the hypothetical option still shifts HEX
+  const base = HT.condition('S2554X', { hm: 0 }), hyp = HT.condition('S2554X', { hm: 0, hq: true });
+  const m = c => { HT.seed(9); let h = 0; for (let i = 0; i < 100; i++) h += HT.well(2, c).H[NC - 1]; return h / 100; };
+  assert.ok(m(hyp) > m(base) + .05);
+});
+
+test('P0-3: nested reagent contamination is dosed once per reaction and not double counted', () => {
+  const mean = (c, n = 4000) => { HT.seed(4); let s = 0; for (let i = 0; i < n; i++) s += HT.well(3, c).lot; return s / n; };
+  const single = mean(HT.condition('E2422X', { nest: false, re: 20, src: 2 })), nested = mean(HT.condition('E2422X', { nest: true, re: 20, src: 2 }));
+  assert.ok(Math.abs(single - 20) < .5, `single ${single}`);
+  assert.ok(Math.abs(nested - 40) < .8, `nested ${nested}`);
+});
+
+test('P0-4: a 3-prime-end primer-site SNP with no mismatch extension drops the affected allele', () => {
+  const snp = SN.S2554X.v.find(z => z[0] === 'F' && z[3] === 0)[1];
+  const c = HT.condition('S2554X', { snp, s3: 0, sp: 1 }); HT.seed(2);
+  let asWT = 0; for (let i = 0; i < 100; i++) asWT += HT.endCall(HT.well(1, c)) === 0;
+  assert.ok(asWT > 95, `het with SNP on the variant allele called WT in ${asWT}/100`);
+  const o = HT.condition('S2554X', { snp, s3: 0, sp: 0 }); HT.seed(2);
+  let asMut = 0; for (let i = 0; i < 100; i++) asMut += HT.endCall(HT.well(1, o)) === 2;
+  assert.ok(asMut > 95, `het with SNP on the WT allele called Mut in ${asMut}/100`);
+});
+
+test('P0-6: Cq is baseline-corrected, needs a sustained crossing, and reports null when undetected', () => {
+  const flat = Array(40).fill(.004);
+  assert.equal(HT.cq(flat), null);
+  const spike = flat.slice(); spike[20] = .2;          // single noisy point is not a crossing
+  assert.equal(HT.cq(spike), null);
+  const ramp = flat.map((v, i) => v + (i >= 20 ? .02 * (i - 19) : 0));
+  const q = HT.cq(ramp); assert.ok(q > 21 && q < 22.01, `cq ${q}`);
+  assert.ok(HT.cq(ramp, { threshold: .1 }) > q);      // threshold sensitivity is explicit
+  const shifted = ramp.map(v => v + .02);             // a constant baseline offset does not move Cq
+  assert.ok(Math.abs(HT.cq(shifted) - q) < 1e-9);
+  const w = HT.plate(HT.condition('K4022X'), 7);
+  const q0 = HT.cqWell(w[0]); assert.ok(q0.HEX !== null && (q0.FAM === null || q0.FAM > q0.HEX)); // WT: HEX first; FAM only by cross-reactivity
+  assert.deepEqual(HT.cqWell(w[11]), { FAM: null, HEX: null });            // NTC
+});
+
+test('P0-7: exact binomial intervals; 190/200 is a 95% point estimate, not a 95% lower bound', () => {
+  const ci = HT.clopperPearson(190, 200);
+  assert.ok(Math.abs(ci.lower - .9100) < .001 && Math.abs(ci.upper - .9758) < .001, JSON.stringify(ci));
+  assert.ok(ci.lower1 < .95);
+  assert.ok(Math.abs(HT.clopperPearson(59, 59).lower1 - Math.pow(.05, 1 / 59)) < 1e-6);
+  assert.ok(HT.clopperPearson(59, 59).lower1 > .95 && HT.clopperPearson(58, 58).lower1 < .95);
+  assert.equal(HT.clopperPearson(0, 20).lower, 0); assert.equal(HT.clopperPearson(20, 20).upper, 1);
+  assert.ok(Math.abs(HT.binomCdf(3, 10, .5) - 176 / 1024) < 1e-9);
+  const scan = HT.accuracyScan(HT.condition('K4022X'), 99, { n: 60 });
+  assert.equal(scan.length, 7);
+  for (const d of scan) { assert.equal(d.p, Math.min(...d.byGenotype.map(z => z.p))); assert.ok(d.worst.lower <= d.p && d.p <= d.worst.upper); }
+  const pt = HT.accuracyLimit(scan, .95, false), lb = HT.accuracyLimit(scan, .95, true);
+  assert.ok(pt && (!lb || lb.ng >= pt.ng), 'the lower-bound criterion is never easier than the point estimate');
+});
+
+test('P0-8: carrier probability includes homozygotes and recruitment uses a binomial target', () => {
+  const q = .0156;
+  assert.ok(Math.abs(HT.carrierProb(q) - (2 * q * (1 - q) + q * q)) < 1e-12);
+  assert.equal(HT.carrierProb(.5, 6), 1);
+  const r = HT.recruit(10, HT.carrierProb(q), .8);
+  assert.equal(r.expected, Math.ceil(10 / HT.carrierProb(q)));
+  assert.ok(r.assured > r.expected);
+  const tail = N => 1 - HT.binomCdf(9, N, HT.carrierProb(q));
+  assert.ok(tail(r.assured) >= .8 && tail(r.assured - 1) < .8);
+});
+
+test('input validation and export', () => {
+  assert.throws(() => HT.condition('nope'));
+  assert.throws(() => HT.condition('K4022X', { ng: -1 }));
+  assert.throws(() => HT.condition('K4022X', { T: NaN }));
+  assert.throws(() => HT.condition('K4022X', { snp: 'rs0' }));
+  assert.equal(HT.condition('K4022X').nest, false); // no nested design for this target
+  const c = HT.condition('E2422X', { hit: .3 }), P = HT.plate(c, 42), rec = HT.plateRecord(P, c, 42);
+  assert.equal(rec.engineVersion, HT.VERSION); assert.equal(rec.seed, 42); assert.equal(rec.wells.length, 96);
+  assert.equal(rec.inputs.target, 'E2422X'); assert.equal(rec.inputs.hit, .3);
+  assert.deepEqual(JSON.parse(JSON.stringify(rec)).wells[5].FAM, P[5].F);
+  const csv = HT.curvesCsv(P).trim().split('\n');
+  assert.equal(csv.length, 1 + 96 * NC); assert.equal(csv[0], 'well,genotype,call,cycle,FAM,HEX');
+  // a record replays: same inputs and seed regenerate the same curves
+  const { target, snp, ...over } = rec.inputs;
+  assert.deepEqual(HT.plate(HT.condition(target, { ...over, ...(snp ? { snp } : {}) }), rec.seed).map(w => w.F), P.map(w => w.F));
+});
+
+test('versions agree across engine, package and parameter manifest', () => {
+  assert.equal(require('../package.json').version, HT.VERSION);
+  assert.equal(require('../docs/parameters.json').engineVersion, HT.VERSION);
+});
