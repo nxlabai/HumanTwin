@@ -1,0 +1,28 @@
+name: fetch-reference
+# Downloads the Ensembl reference sequences and metadata into data/reference/ and commits
+# them to the reference-provenance branch. Started manually or by a change to the fetch
+# script on that branch. It never writes to main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [reference-provenance]
+    paths: [tools/fetch-reference.js, .github/workflows/fetch-reference.yml]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    if: github.ref == 'refs/heads/reference-provenance'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/fetch-reference.js
+      - name: Commit reference files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/reference
+          git diff --cached --quiet || git commit -m "Add Ensembl reference sequences and metadata (fetched by workflow)"
+          git push
