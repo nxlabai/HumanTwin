@@ -46,6 +46,7 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 #mix{width:100%;border-collapse:collapse;font-size:clamp(20px,2.9vw,32px);line-height:1.25;margin-top:20px}#mix th{font-size:14px;font-weight:300;color:var(--mut);text-align:left}#mix td{padding:0;white-space:nowrap}#mix button{all:unset;box-sizing:border-box;min-height:44px;cursor:pointer;color:#737378}#mix button:focus-visible{outline:2px solid var(--ink)}#mix tr[aria-selected=true] :is(td,button){color:#c93d00}
 .rr{display:grid;grid-template-columns:92px minmax(0,1fr) 92px 100px 96px;gap:4px 14px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line);font-size:15px}.rr.h{font-size:14px;color:var(--mut)}.rr.own{background:linear-gradient(90deg,rgba(120,226,120,.55),rgba(120,226,120,.15));font-weight:400}
 .sq{font:400 17px/1.5 Consolas,Menlo,monospace;white-space:nowrap}.sq i{font-style:normal;display:inline-block;width:1.15ch;text-align:center}.sq i.x{background:#b8005a;color:#fff}
+#chk{width:100%;border-collapse:collapse;margin-block:20px 28px;font-variant-numeric:tabular-nums}#chk :is(th,td){padding:9px 12px 9px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:300;vertical-align:top}#chk :is(th,td):first-child{text-align:left}#chk :is(th,td):last-child{padding-right:0}#chk thead th{font-size:14px;color:var(--mut);vertical-align:bottom}#chk tbody th{font-weight:400}#chk small{display:block;font-size:13px;font-weight:300;color:var(--mut)}#chk .warn{font-weight:400;color:#b03400}@media(max-width:600px){#chk{font-size:15px}#chk :is(th,td){padding-right:8px}#chk thead th{font-size:13px}}
 @media(max-width:760px){.rr{grid-template-columns:repeat(4,minmax(0,1fr));font-size:14px}.rr .sq{grid-column:1/-1;grid-row:2;font-size:clamp(12px,3.7vw,17px)}.rr.h .sq{display:none}}
 @media(max-width:600px){#mix{font-size:20px}.nums{gap:8px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
@@ -96,6 +97,19 @@ li{margin:5px 0;max-width:80ch}ul{padding-left:20px}
 <label for="want">필요한 보인자 수 <output id="wantO"></output></label><input id="want" type="range" min="5" max="60" step="5" value="10">
 <label for="rich">모집군의 보인자 비율 배수 <output id="richO"></output></label><input id="rich" type="range" min="1" max="6" step="0.5" value="1">
 <p>1배는 일반 동아시아인입니다. 환자군의 배수는 자료로 확인해 넣으세요.</p><p id="ci"></p></div><div id="need"></div></div></section>
+<section class="band"><h2>프라이머 검토 결과</h2><p>현재 프라이머 7쌍을 Primer3와 Primer-BLAST로 확인했습니다(2026년 12월). 계산 결과이며 실험으로 검증하지 않았습니다. 헤어핀과 다이머는 Tm이 어닐링 온도 60°C보다 충분히 낮아야 좋습니다.</p>
+<table id="chk"><thead><tr><th scope="col">프라이머 쌍</th><th scope="col">헤어핀 최고 Tm</th><th scope="col">다이머 최고 Tm</th><th scope="col">FLG 밖의 비특이 산물</th></tr></thead><tbody><tr><th scope="row">K4022X<small>146bp</small></th><td>없음</td><td>2°C</td><td>0개</td></tr><tr><th scope="row">3321delA 안쪽<small>110bp</small></th><td>35°C</td><td>29°C</td><td>6개</td></tr><tr><th scope="row">3321delA 외부<small>779bp</small></th><td>36°C</td><td>25°C</td><td>2개</td></tr><tr><th scope="row">S2554X<small>183bp</small></th><td>36°C</td><td>10°C</td><td>2개</td></tr><tr><th scope="row">E2422X 안쪽<small>240bp</small></th><td class="warn">59°C (주의)</td><td>14°C</td><td>3개</td></tr><tr><th scope="row">E2422X 외부<small>946bp</small></th><td>42°C</td><td>29°C</td><td>0개</td></tr><tr><th scope="row">S3296X<small>233bp</small></th><td>43°C</td><td>19°C</td><td>0개</td></tr></tbody></table>
+<div class="two"><div><h3>알아둘 점</h3><ul>
+<li><b>표적 일치:</b> 7쌍 모두 표적에 불일치 없이 붙습니다.</li>
+<li><b>FLG 밖의 산물:</b> 모두 두 프라이머의 불일치 합이 7개 이상입니다. 길이는 36bp짜리 1개를 빼면 모두 1.9kb 이상이라, 짧은 신장 시간에서는 증폭되기 어렵습니다.</li>
+<li><b>FLG 안의 산물:</b> 3321delA와 E2422X의 안쪽 쌍은 다른 반복 단위에서도 같은 길이의 산물을 만들 수 있습니다. 두 표적은 nested PCR을 권합니다.</li>
+<li><b>E2422X 안쪽 F:</b> 60°C에서 절반 가까이 접힐 수 있습니다. 3염기쌍의 짧은 헤어핀이고 3' 끝은 접히지 않아 그대로 두었습니다.</li>
+<li><b>K4022X R:</b> 드문 SNP rs141947562(동아시아인 0.0045%)가 3' 끝에서 4염기 떨어진 곳에 있습니다.</li></ul></div>
+<div><h3>실험 전에 확인할 것</h3><ul>
+<li><b>S2554X 프로브:</b> 섞은 염기 S를 넣을 수 있는지 제조사에 문의합니다.</li>
+<li><b>MGB 프로브 전체:</b> MGB의 영향은 계산에 없습니다. Tm과 다이머를 제조사 도구로 확인합니다.</li>
+<li><b>증폭 효율:</b> 프로브를 쓰기 전에 SYBR로 쌍마다 확인합니다. E2422X 안쪽 F의 효율이 90%보다 낮으면 <code>GGATCCCTGCCTTCCTCCA</code>(산물 290bp)와 비교합니다. 헤어핀은 없지만 FLG 밖의 산물 후보가 61개로 많습니다.</li></ul></div></div>
+<p class="sub" style="font-size:14px;margin-top:16px">Primer3web 4.1.0: 1가 염 50mM, Mg 3mM, dNTP 0.8mM, 프라이머 300nM. 다이머는 자기 결합, 상대 프라이머, 정상과 변이 프로브와의 결합 중 가장 높은 값이며, 외부 쌍은 프로브와의 결합을 확인하지 않았습니다. Primer-BLAST: 사람 참조 유전체 GRCh38, 4kb 이하 산물.</p></section>
 <section class="band"><h2>모델의 가정과 한계</h2><ul>
 <li><b>근거가 있는 값:</b> 프라이머와 프로브 서열, 산물 길이, 비특이 산물, 엑손 위치와 번역 결과(Ensembl GRCh38 계산), 반복 모티프(UniProt P20930), 변이 빈도(gnomAD v4 동아시아인), 반수체 게놈 1카피 3.3pg.</li>
 <li><b>가정한 값:</b> 최대 증폭 효율 98%, 신장 속도 초당 20염기, 온도에 따른 효율과 교차반응 변화, 불일치 1개당 효율 감소, 웰 간 잡음, 증폭 포화량.</li>
