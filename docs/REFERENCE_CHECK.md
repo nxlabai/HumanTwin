@@ -26,9 +26,9 @@ Reference: Ensembl release 116, GRCh38.p14, chr1:152300000-152327500 (forward st
 
 - Exon coordinates used on the page equal those of ENST00000368799.2; the protein has 4061 amino acids.
 
-## Found, not in the tables and not modelled
+## Longer products with a 3'-end mismatch (modelled since v0.3.0, tested)
 
-Longer products in which one primer has a 3'-end mismatch (at most 2 mismatches in total). The model treats 3'-end mismatches only for same-length products in other repeat units, so these are missing from the simulation. Their weight depends on the 3'-end extension probability (5% by default).
+Longer products in which one primer has a 3'-end mismatch (at most 2 mismatches in total). These were missing from the model up to v0.2.1. Since v0.3.0 all products of this kind found by the search (206, up to 5 mismatches per primer) are in table `OP3` of `src/data.js`, printed by `node tools/insilico-pcr.js --op3`; the table below shows only those with at most 2 mismatches. Their weight depends on the 3'-end extension probability (5% by default).
 
 | Target | Product | Mismatches (F+R) | Spans target | Probe sites with 0 or 1 mismatch |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Longer products in which one primer has a 3'-end mismatch (at most 2 mismatches 
 | E2422X | 3,156 bp | 1+0 | yes | target, 0, 0, 0 |
 | E2422X | 1,212 (two), 1,215, 2,184 (two), 2,187, 3,156 bp | 1+0 or 2+0 | no | two to four sites with 0 or 1 mismatch |
 
-The S2554X product matters most for the text of the page: the page says in-silico PCR gave no non-specific product for S2554X, which holds only when 3'-end mismatches are excluded.
+S2554X has no longer product without a 3'-end mismatch, so its 3,099 bp product matters most there.
 
 ## Not reproduced
 

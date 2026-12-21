@@ -13,8 +13,8 @@
   root.HumanTwin = E;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (D) {
 'use strict';
-const VERSION = '0.2.1';
-const { T, RU, NE, RX, HR, SN, LP, OP } = D;
+const VERSION = '0.3.0';
+const { T, RU, NE, RX, HR, SN, LP, OP, OP3 } = D;
 
 // ---------------------------------------------------------------- parameters
 // Named constants. All except COPIES_PER_NG are assumptions (see docs/parameters.json).
@@ -64,6 +64,13 @@ const OPC = Object.fromEntries(T.map(t => [t.id, Object.fromEntries(Object.entri
 const LONG = { S3296X: [[2177, 4]] }; // long product created by duplication of repeat 10
 // Priming probability for [internal mismatches, 3'-end mismatch] at annealing temperature c.T
 const prime = ([m, e], c) => Math.exp(-.7 * m * Math.max(.2, 1 + (c.T - 60) / 8)) * (e ? Math.pow(c.s3, Math.max(.2, 1 + (c.T - 60) / 10)) : 1);
+// Longer products with a 3'-end primer mismatch (table OP3), summed per product length because
+// equal lengths grow alike: q = priming probability, h = q-weighted wild-type binding of the
+// paralogous probe sites inside, t = q-weighted number of target probe sites inside
+const long3 = c => [...OP3[c.t.id].reduce((by, [len, mF, eF, mR, eR, tg, sites]) => {
+  const q = prime([mF, eF], c) * prime([mR, eR], c), v = by.get(len) || { len, q: 0, h: 0, t: 0 };
+  return by.set(len, { len, q: v.q + q, h: v.h + q * sites.reduce((a, p) => a + probeBind(p), 0), t: v.t + q * tg });
+}, new Map()).values()].filter(z => z.q > 0);
 // Nearest-neighbour duplex energy of a primer 3' end on the partner primer (SantaLucia 1998, 37 degC, 1 M NaCl)
 const NND = { AA: -1, AT: -.88, TA: -.58, CA: -1.45, GT: -1.44, CT: -1.28, GA: -1.3, CG: -2.17, GC: -2.24, GG: -1.84 }, rcp = q => [...q].reverse().map(b => ({ A: 'T', T: 'A', G: 'C', C: 'G' })[b]).join('');
 const duplex = q => { let d = 1.96; for (let i = 0; i < q.length - 1; i++) { const p = q.slice(i, i + 2); d += NND[p] ?? NND[rcp(p)]; } for (const e of [q[0], q.at(-1)]) if ('AT'.includes(e)) d += .05; return d; };
@@ -82,15 +89,17 @@ const DEFAULTS = Object.freeze({
   ung: false, re: 0, src: 0, inh: 0, dil: 1, bsa: false, dim: 0, hot: true, rpt: '0,0',
   hyp: false, hm: 11, hq: false, e1: 60, sv: null, sp: 1,
 });
-const INPUT_KEYS = [...Object.keys(DEFAULTS), 'x', 'offProbe', 'hrProbe'];
+const INPUT_KEYS = [...Object.keys(DEFAULTS), 'x', 'offProbe', 'hrProbe', 'long3'];
 // Derives per-condition tables. offProbe and hrProbe are the v0.2.0 observation-model
 // options. offProbe: null (default) = long off-target products give probe signal from the
 // probe sites they contain (table OP), and none where the sites are unknown; a number =
 // uniform HEX signal per copy for every off-target product (1 reproduces the pre-0.2.0
 // model). hrProbe = HRNR product gives probe signal according to its probe mismatches
-// (true by default; false reproduces the pre-0.2.0 model).
+// (true by default; false reproduces the pre-0.2.0 model). long3 = include longer products with
+// a 3'-end primer mismatch; on by default unless offProbe selects a uniform-signal rule.
 const setup = c => ({
-  ...c, offProbe: c.offProbe ?? null, hrProbe: c.hrProbe ?? true,
+  ...c, offProbe: c.offProbe ?? null, hrProbe: c.hrProbe ?? true, long3: c.long3 ?? (c.offProbe ?? null) === null,
+  l3: (c.long3 ?? (c.offProbe ?? null) === null) ? long3(c) : [],
   lp: c.nest ? LP[c.t.id].map(z => ({ q: prime([z[1], z[2]], c) * prime([z[3], z[4]], c), e: reach(z[0], 1.65 * c.e1), t: z[5], u: z[6], X: !z[1], Y: !z[3] })) : [],
   k: UN[c.t.id].filter(u => !u.d || c.rpt !== '0,0').map(u => ({ d: u.d, i: prime(u.f, c) * prime(u.r, c), h: u.h, ...(c.nest ? { o: prime(u.x, c) * prime(u.y, c), l: prime(u.x, c) + prime(u.y, c) } : {}) })),
 });
@@ -149,6 +158,9 @@ function well(g, c) {
   // Genomic template for off-target and HRNR products. Nested: (sample + round-1 reagent
   // gDNA) diluted by CARRY, plus round-2 reagent gDNA. Each dose is counted once.
   const N = (g === 3 ? 0 : n) + gd, off = !N ? [] : [...c.t.off, ...(d10 && LONG[c.t.id] || []).map(v => [...v, d10 / 2])].map(([len, mm, q = 1]) => ({ ...(OPC[c.t.id][len] || { tg: 0, hx: PARAMS.OFF_PROBE }), a: pois((c.nest ? N * CARRY + gd : N) * q), e: E / reach(c.t.len, c.ext) * reach(len, c.ext) * Math.exp(-mm * Math.max(.05, .35 * (1 + (c.T - 60) / 8))) }));
+  // Longer products with a 3'-end mismatch: seeded from genomic template (diluted by CARRY in nested runs) like other mis-primed
+  // products, then amplified with matching ends. a = copies per unit of priming probability
+  const n3 = c.nest ? N * CARRY + gd : N, l3 = N ? c.l3.map(z => ({ ...z, a: 0, e: E / reach(c.t.len, c.ext) * reach(z.len, c.ext) })) : [];
   // Wild-type share of the genomic template that seeds the off-target products
   const fw = N ? ((g === 3 ? 0 : n) * (g === 0 ? 1 : g === 1 ? .5 : 0) + gd * (c.src === 0 ? 1 : .5)) / N : 1, sites = c.offProbe === null;
   const x = Math.min(1, c.x * Math.exp(-(c.T - 60) * .25)), pb = 1 / (1 + Math.exp(c.T - 66)), gain = 1 + .03 * gauss(), F = [], H = [];
@@ -159,16 +171,16 @@ function well(g, c) {
   const di = DI[c.t.id].i; let pd = c.dim ? pois(seedD(c, di)) : 0, syb = null;
   for (let i = 0; i < NC; i++) {
     // Amplification: every product competes for primers and enzyme (saturation term k)
-    const s = w + m + pp + pd + hr + (xi ? xp : x0) + off.reduce((a, o) => a + o.a, 0), k = CAP / (CAP + s * 3), inj = E * E * i * k; // mis-primed product is complete from the second cycle
+    const s = w + m + pp + pd + hr + (xi ? xp : x0) + off.reduce((a, o) => a + o.a, 0) + l3.reduce((a, o) => a + o.a * o.q, 0), k = CAP / (CAP + s * 3), inj = E * E * i * k; // mis-primed product is complete from the second cycle
     pp += pp * E * k + K * inj; ph += ph * E * k + Kh * inj;
-    w *= 1 + E * k; m *= 1 + E * k; if (xi) xp = xp * (1 + E * k) + x0 * th * E * E * i * k; else x0 *= 1 + E * k; pd *= 1 + .9 * f2 * k; hr += hr * he * k + hn * he * he * i * k; off.forEach(o => o.a *= 1 + o.e * k);
-    const offS = off.reduce((a, o) => a + o.a, 0), xs = xi ? xp : x0, ds = w + m + xs + pp + offS + pd * di.len / c.t.len + hr * hl / c.t.len; if (syb === null && ds / (ds + CAP) > .03) syb = i + 1; // signal an intercalating dye would show (length-weighted)
+    w *= 1 + E * k; m *= 1 + E * k; if (xi) xp = xp * (1 + E * k) + x0 * th * E * E * i * k; else x0 *= 1 + E * k; pd *= 1 + .9 * f2 * k; hr += hr * he * k + hn * he * he * i * k; off.forEach(o => o.a *= 1 + o.e * k); l3.forEach(o => o.a += o.a * o.e * k + n3 * o.e * o.e * i * k);
+    const offS = off.reduce((a, o) => a + o.a, 0) + l3.reduce((a, o) => a + o.a * o.q, 0), xs = xi ? xp : x0, ds = w + m + xs + pp + offS + pd * di.len / c.t.len + hr * hl / c.t.len; if (syb === null && ds / (ds + CAP) > .03) syb = i + 1; // signal an intercalating dye would show (length-weighted)
     // Observation: only products with a probe-binding basis contribute to a channel.
     // HEX (wild type) sees w, probe-matching paralogous units (ph), HRNR and the paralogous
     // probe sites inside long off-target products; FAM (variant) sees m and HRNR likewise.
     // A long product that spans the target amplicon also reports the sample's own allele.
     // Each probe site on a product counts as one signal (probe assumed not limiting).
-    const oW = sites ? off.reduce((a, o) => a + o.a * (o.hx + o.tg * fw), 0) : offS * c.offProbe, oM = sites ? off.reduce((a, o) => a + o.a * o.tg * (1 - fw), 0) : 0;
+    const oW = sites ? off.reduce((a, o) => a + o.a * (o.hx + o.tg * fw), 0) + l3.reduce((a, o) => a + o.a * (o.h + o.t * fw), 0) : offS * c.offProbe, oM = sites ? off.reduce((a, o) => a + o.a * o.tg * (1 - fw), 0) + l3.reduce((a, o) => a + o.a * o.t * (1 - fw), 0) : 0;
     const mm = m + (xM ? xs * hP : 0) + (hM ? hr * hM : 0) + oM, W = w + (xM ? 0 : xs * hP) + ph + (hW ? hr * hW : 0) + oW, z = v => v / (v + CAP), tot = z(W + mm), r = W + mm ? W / (W + mm) : 0;
     F.push(Math.max(0, gain * pb * tot * ((1 - r) + x * r) + PARAMS.NOISE_SD * gauss())); H.push(Math.max(0, gain * pb * tot * (r + x * (1 - r)) + PARAMS.NOISE_SD * gauss()));
   }

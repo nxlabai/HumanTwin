@@ -1,6 +1,7 @@
 // In-silico PCR of the inner primer pairs on the downloaded GRCh38 reference
 // (data/reference/FLG_GRCh38.fa) and comparison with the tables in src/data.js.
 // Usage: node tools/insilico-pcr.js          (prints a report)
+//        node tools/insilico-pcr.js --op3   (prints table OP3 of src/data.js)
 //        require('./tools/insilico-pcr.js')  (check() returns the same data)
 const fs = require('fs'), path = require('path');
 const D = require('../src/data.js');
@@ -23,7 +24,7 @@ function check(ref = fasta('FLG_GRCh38.fa')) {
     const a = amp[0], products = [];
     for (const f of F) for (const r of R) {
       const len = r.i + t.R.length - f.i; if (len <= t.len || len > MAXLEN) continue;
-      products.push({ len, start: ref.start + f.i, mmF: f.m, mmR: r.m, sum: f.m + r.m, end3: f.e3 || r.e3, spansTarget: !!a && f.i <= a.i && r.i + t.R.length >= a.i + t.len,
+      products.push({ len, start: ref.start + f.i, mmF: f.m, mmR: r.m, sum: f.m + r.m, e3F: f.e3, e3R: r.e3, end3: f.e3 || r.e3, spansTarget: !!a && f.i <= a.i && r.i + t.R.length >= a.i + t.len,
         probeSites: P.filter(p => p.i >= f.i && p.i + pq.length <= r.i + t.R.length).map(p => ({ offset: p.i - f.i, mm: p.m, target: !!a && p.i === a.i + t.p })) });
     }
     products.sort((x, y) => x.len - y.len || x.sum - y.sum);
@@ -31,15 +32,23 @@ function check(ref = fasta('FLG_GRCh38.fa')) {
   }
   return out;
 }
-module.exports = { check, fasta, scan, sites, rc, mm, MAXLEN, MAXMM };
-if (require.main === module) {
+// Longer products in which at least one primer has a 3'-end mismatch (table OP3 of src/data.js).
+// Row: [length, F internal mismatches, F 3'-end mismatch, R internal, R 3'-end, contains the
+// target's own probe site, mismatches of the paralogous wild-type probe sites inside].
+function long3(ref = fasta('FLG_GRCh38.fa')) {
+  return Object.fromEntries(Object.entries(check(ref)).map(([id, z]) => [id, z.products.filter(p => p.end3).map(p =>
+    [p.len, p.mmF - p.e3F, +p.e3F, p.mmR - p.e3R, +p.e3R, +p.probeSites.some(s => s.target), p.probeSites.filter(s => !s.target).map(s => s.mm)])]));
+}
+module.exports = { check, long3, fasta, scan, sites, rc, mm, MAXLEN, MAXMM };
+if (require.main === module && process.argv.includes('--op3')) process.stdout.write(JSON.stringify(long3()));
+else if (require.main === module) {
   const r = check();
   for (const [id, z] of Object.entries(r)) {
     const t = D.T.find(x => x.id === id), a = z.amplicon;
     console.log(`\n${id}: amplicon chr1:${a.start}-${a.end} (${t.len} bp), variant at ${a.variant} (table ${t.pos}), probe offset ${a.probeOffset} (table ${t.p})`);
     console.log('  products without a 3\'-end mismatch (table: ' + JSON.stringify(t.off) + ')');
     for (const p of z.products.filter(p => !p.end3)) console.log(`    ${p.len} bp, mismatches ${p.mmF}+${p.mmR}, ${p.spansTarget ? 'spans target' : 'no target'}, probe sites (mismatches) ${p.probeSites.filter(s => s.mm <= 1).map(s => s.mm + (s.target ? 't' : '')).join(' ')}`);
-    console.log('  products with a 3\'-end mismatch and at most 2 mismatches in total (not in the table, not modelled)');
+    console.log('  products with a 3\'-end mismatch and at most 2 mismatches in total (full list: table OP3)');
     for (const p of z.products.filter(p => p.end3 && p.sum <= 2)) console.log(`    ${p.len} bp, mismatches ${p.mmF}+${p.mmR}, ${p.spansTarget ? 'spans target' : 'no target'}, probe sites (mismatches) ${p.probeSites.filter(s => s.mm <= 1).map(s => s.mm + (s.target ? 't' : '')).join(' ')}`);
   }
 }
